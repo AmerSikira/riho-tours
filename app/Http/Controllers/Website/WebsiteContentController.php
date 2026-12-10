@@ -36,14 +36,7 @@ class WebsiteContentController extends Controller
 
     public function edit(Arrangement $aranzman)
     {
-        $contents = ArrangementWebsiteContent::query()->get(['categories', 'tags']);
-
-        return Inertia::render('website/edit', [
-            'arrangement' => $aranzman->only('id', 'sifra', 'naziv_putovanja', 'plan_putovanja'),
-            'content' => $aranzman->websiteContent,
-            'categories' => $contents->pluck('categories')->flatten()->unique()->sort()->values(),
-            'tags' => $contents->pluck('tags')->flatten()->unique()->sort()->values(),
-        ]);
+        return redirect('/aranzmani/'.$aranzman->id.'/uredi#website-informacije');
     }
 
     public function save(SaveWebsiteContentRequest $request, Arrangement $aranzman)

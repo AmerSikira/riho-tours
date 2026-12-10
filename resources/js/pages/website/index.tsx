@@ -45,7 +45,7 @@ export default function WebsiteIndex({ contents }: Props) {
                     {contents.data.map((item) => (
                         <Link
                             key={item.id}
-                            href={`/website/aranzmani/${item.arrangement_id}/uredi`}
+                            href={`/aranzmani/${item.arrangement_id}/uredi#website-informacije`}
                             className="flex flex-wrap items-center justify-between gap-3 p-4 hover:bg-muted"
                         >
                             <div>

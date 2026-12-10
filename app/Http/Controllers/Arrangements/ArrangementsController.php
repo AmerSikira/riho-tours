@@ -8,6 +8,7 @@ use App\Http\Requests\Aranzmani\UpdateAranzmanRequest;
 use App\Models\Arrangement;
 use App\Models\ArrangementImage;
 use App\Models\ArrangementPackage;
+use App\Models\ArrangementWebsiteContent;
 use App\Models\Supplier;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -203,7 +204,12 @@ class ArrangementsController extends Controller
             }
         }
 
+        $websiteContents = ArrangementWebsiteContent::query()->get(['categories', 'tags']);
+
         return Inertia::render('arrangements/edit', [
+            'websiteContent' => $aranzman->websiteContent,
+            'websiteCategories' => $websiteContents->pluck('categories')->flatten()->unique()->sort()->values(),
+            'websiteTags' => $websiteContents->pluck('tags')->flatten()->unique()->sort()->values(),
             'aranzman' => [
                 ...$aranzman->toArray(),
                 'datum_polaska' => $aranzman->datum_polaska?->toDateString(),
@@ -344,8 +350,7 @@ class ArrangementsController extends Controller
         array $packageRows,
         string|int|null $userId,
         bool $isSubagentArrangement
-    ): void
-    {
+    ): void {
         $incomingRows = collect($packageRows);
         $incomingIds = $incomingRows
             ->pluck('id')

@@ -51,8 +51,10 @@ test('website content saves separately and supports publishing and returning to 
 
 test('website search and editor attach content to the selected existing arrangement', function () {
     $this->getJson('/website/aranzmani/pretraga?q=WEB-1')->assertOk()->assertJsonPath('0.id', $this->arrangement->id);
-    $this->get($this->url.'/uredi')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('website/edit')->where('arrangement.id', $this->arrangement->id)->where('content', null));
+    $this->get($this->url.'/uredi')->assertRedirect('/aranzmani/'.$this->arrangement->id.'/uredi#website-informacije');
+    $this->get('/aranzmani/'.$this->arrangement->id.'/uredi')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('arrangements/edit')->where('aranzman.id', $this->arrangement->id)
+        ->where('websiteContent', null)->has('websiteCategories')->has('websiteTags'));
     $this->get('/website/aranzmani/dodaj')->assertOk();
     $this->get('/website/aranzmani')->assertOk();
 });
@@ -106,4 +108,22 @@ test('users without arrangement editing permission cannot edit website content',
     $this->get($this->url.'/uredi')->assertForbidden();
     $this->post($this->url, websitePayload())->assertForbidden();
     $this->getJson('/website/aranzmani/pretraga?q=WEB')->assertForbidden();
+});
+
+test('arrangement editor loads saved website fields and saves them without leaving the arrangement', function () {
+    $editUrl = '/aranzmani/'.$this->arrangement->id.'/uredi';
+    $this->from($editUrl)->post($this->url, websitePayload(['status' => 'published']))
+        ->assertSessionHasNoErrors()->assertRedirect($editUrl);
+    $this->get($editUrl)->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('arrangements/edit')
+        ->where('websiteContent.title', 'A public trip')
+        ->where('websiteContent.status', 'published')
+        ->where('websiteContent.itinerary.0.title', 'Arrival')
+        ->where('websiteCategories', ['Europe', 'Summer'])
+        ->where('websiteTags', ['Bus', 'Family']));
+    $this->from($editUrl)->post($this->url, websitePayload(['title' => 'Updated inline', 'status' => 'draft']))
+        ->assertSessionHasNoErrors()->assertRedirect($editUrl);
+    expect($this->arrangement->fresh()->websiteContent->title)->toBe('Updated inline')
+        ->and($this->arrangement->fresh()->websiteContent->status)->toBe('draft')
+        ->and($this->arrangement->fresh()->opis_putovanja)->toBe('Operational description');
 });

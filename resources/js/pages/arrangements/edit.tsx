@@ -1,12 +1,13 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ChevronDown, HandCoins, Images, Plus, ReceiptText, Save, Trash2, UsersRound, Wallet } from 'lucide-react';
+import { HandCoins, Plus, ReceiptText, Save, Trash2, UsersRound, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
+import type { WebsiteContent } from '@/components/arrangements/website-content-editor';
+import WebsiteContentEditor from '@/components/arrangements/website-content-editor';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import SimpleRichTextEditor from '@/components/ui/simple-rich-text-editor';
 import AppLayout from '@/layouts/app-layout';
 import type { BreadcrumbItem } from '@/types';
 
@@ -59,6 +60,9 @@ type Arrangement = {
 };
 
 type Props = {
+    websiteContent: WebsiteContent | null;
+    websiteCategories: string[];
+    websiteTags: string[];
     aranzman: Arrangement;
     statistika: {
         broj_rezervacija: number;
@@ -116,6 +120,9 @@ const formatMoney = (value: number): string =>
 
 export default function EditArrangement({
     aranzman,
+    websiteContent,
+    websiteCategories,
+    websiteTags,
     statistika,
     paketNazivSuggestions,
     dobavljacOptions,
@@ -267,56 +274,6 @@ export default function EditArrangement({
             ? data.paketi.reduce((sum, paket) => sum + packagePotentialProfit(paket), 0) /
               data.paketi.length
             : 0;
-
-    const toggleKeepImage = (imageId: number, keep: boolean) => {
-        const nextIds = keep
-            ? [...data.zadrzane_slike, imageId]
-            : data.zadrzane_slike.filter((id) => id !== imageId);
-
-        setData('zadrzane_slike', nextIds);
-
-        if (!keep && data.main_image_selection === `existing:${imageId}`) {
-            if (nextIds.length > 0) {
-                setData('main_image_selection', `existing:${nextIds[0]}`);
-
-                return;
-            }
-
-            if (data.nove_slike.length > 0) {
-                setData('main_image_selection', 'new:0');
-
-                return;
-            }
-
-            setData('main_image_selection', '');
-        }
-    };
-
-    const handleNewImagesChange = (files: FileList | null) => {
-        const nextImages = files ? Array.from(files) : [];
-
-        setData('nove_slike', nextImages);
-
-        if (nextImages.length === 0 && data.main_image_selection.startsWith('new:')) {
-            if (data.zadrzane_slike.length > 0) {
-                setData('main_image_selection', `existing:${data.zadrzane_slike[0]}`);
-
-                return;
-            }
-
-            setData('main_image_selection', '');
-
-            return;
-        }
-
-        if (
-            nextImages.length > 0 &&
-            data.zadrzane_slike.length === 0 &&
-            data.main_image_selection === ''
-        ) {
-            setData('main_image_selection', 'new:0');
-        }
-    };
 
     const resolveSupplierIdByLabel = (label: string): string | null => {
         const exactMatch = dobavljacOptions.find(
@@ -890,153 +847,21 @@ export default function EditArrangement({
                         </div>
                     </section>
 
-                    <details className="rounded-lg border border-dashed border-sidebar-border/70 p-4">
-                        <summary className="flex cursor-pointer list-none items-center justify-between text-base font-semibold">
-                            <span>Website informacije</span>
-                            <ChevronDown className="size-4 text-muted-foreground" />
-                        </summary>
 
-                        <div className="mt-4 space-y-5">
-                            <Button asChild variant="outline">
-                                <Link href={`/website/aranzmani/${aranzman.id}/uredi`}>
-                                    Uredite website sadržaj, galeriju i objavu
-                                </Link>
-                            </Button>
-                            <div className="grid gap-2">
-                                <Label>Plan putovanja</Label>
-                                <SimpleRichTextEditor
-                                    value={data.plan_putovanja}
-                                    onChange={(nextValue) =>
-                                        setData('plan_putovanja', nextValue)
-                                    }
-                                />
-                                <InputError message={errors.plan_putovanja} />
-                            </div>
-
-                            <section className="space-y-4 rounded-lg border border-sidebar-border/70 p-4">
-                                <div className="flex items-center gap-2">
-                                    <Images className="size-4" />
-                                    <h2 className="text-base font-semibold">Slike aranžmana</h2>
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label>Postojeće slike</Label>
-                                    {aranzman.slike.length > 0 ? (
-                                        <div className="grid gap-3 md:grid-cols-2">
-                                            {aranzman.slike.map((slika) => {
-                                                const kept = data.zadrzane_slike.includes(slika.id);
-
-                                                return (
-                                                    <div
-                                                        key={slika.id}
-                                                        className="space-y-2 rounded-md border border-sidebar-border/70 p-2"
-                                                    >
-                                                        <img
-                                                            src={slika.url}
-                                                            alt="Slika aranžmana"
-                                                            className="h-36 w-full rounded object-cover"
-                                                        />
-
-                                                        <label className="flex items-center gap-2 text-sm">
-                                                            <input
-                                                                type="checkbox"
-                                                                checked={kept}
-                                                                onChange={(event) =>
-                                                                    toggleKeepImage(
-                                                                        slika.id,
-                                                                        event.target.checked,
-                                                                    )
-                                                                }
-                                                            />
-                                                            Zadrži sliku
-                                                        </label>
-
-                                                        <label className="flex items-center gap-2 text-sm">
-                                                            <input
-                                                                type="radio"
-                                                                name="main_image_selection"
-                                                                disabled={!kept}
-                                                                checked={
-                                                                    data.main_image_selection ===
-                                                                    `existing:${slika.id}`
-                                                                }
-                                                                onChange={() =>
-                                                                    setData(
-                                                                        'main_image_selection',
-                                                                        `existing:${slika.id}`,
-                                                                    )
-                                                                }
-                                                            />
-                                                            Glavna slika
-                                                        </label>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            Nema postojećih slika.
-                                        </p>
-                                    )}
-                                    <InputError message={errors.zadrzane_slike} />
-                                </div>
-
-                                <div className="grid gap-2">
-                                    <Label htmlFor="nove_slike">Dodajte nove slike</Label>
-                                    <Input
-                                        id="nove_slike"
-                                        type="file"
-                                        multiple
-                                        accept="image/*"
-                                        onChange={(event) =>
-                                            handleNewImagesChange(event.target.files)
-                                        }
-                                    />
-                                    <InputError message={errors.nove_slike} />
-                                </div>
-
-                                {data.nove_slike.length > 0 && (
-                                    <div className="space-y-2">
-                                        <Label>Glavna među novim slikama</Label>
-                                        <div className="space-y-2">
-                                            {data.nove_slike.map((slika, index) => (
-                                                <label
-                                                    key={`${slika.name}-${index}`}
-                                                    className="flex items-center gap-3 rounded-md border border-sidebar-border/70 p-2 text-sm"
-                                                >
-                                                    <input
-                                                        type="radio"
-                                                        name="main_image_selection"
-                                                        checked={
-                                                            data.main_image_selection ===
-                                                            `new:${index}`
-                                                        }
-                                                        onChange={() =>
-                                                            setData(
-                                                                'main_image_selection',
-                                                                `new:${index}`,
-                                                            )
-                                                        }
-                                                    />
-                                                    <span className="truncate">
-                                                        {slika.name}
-                                                    </span>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-
-                                <InputError message={errors.main_image_selection} />
-                            </section>
-                        </div>
-                    </details>
 
                     <Button type="submit" disabled={processing}>
                         <Save className="mr-2 size-4" />
                         Sačuvajte izmjene
                     </Button>
                 </form>
+                <WebsiteContentEditor
+                    key={aranzman.id}
+                    embedded
+                    arrangement={aranzman}
+                    content={websiteContent}
+                    categories={websiteCategories}
+                    tags={websiteTags}
+                />
             </div>
         </AppLayout>
     );

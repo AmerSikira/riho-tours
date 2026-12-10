@@ -15,6 +15,7 @@ use App\Http\Controllers\Settings\CompanySettingsController;
 use App\Http\Controllers\Suppliers\SuppliersController;
 use App\Http\Controllers\Users\UsersController;
 use App\Http\Controllers\WebReservations\WebReservationsController;
+use App\Http\Controllers\Website\WebsiteContentController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -49,6 +50,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('blagajna/izvoz', [BlagajnaController::class, 'export'])
         ->middleware('permission:izvoz blagajne')
         ->name('blagajna.export');
+    Route::prefix('website/aranzmani')->middleware('permission:uređivanje aranžmana')->group(function () {
+        Route::get('/', [WebsiteContentController::class, 'index'])->name('website.index');
+        Route::get('pretraga', [WebsiteContentController::class, 'search']);
+        Route::get('dodaj', [WebsiteContentController::class, 'create']);
+        Route::get('{aranzman}/uredi', [WebsiteContentController::class, 'edit']);
+        Route::post('{aranzman}', [WebsiteContentController::class, 'save']);
+    });
     Route::get('aranzmani', [ArrangementsController::class, 'index'])
         ->middleware('permission:pregled aranžmana')
         ->name('aranzmani.index');

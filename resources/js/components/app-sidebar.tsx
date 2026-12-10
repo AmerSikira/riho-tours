@@ -45,6 +45,12 @@ const mainNavItems: NavItem[] = [
         permission: 'pregled aranžmana',
     },
     {
+        title: 'Web stranica',
+        href: '/website/aranzmani',
+        icon: Globe,
+        permission: 'uređivanje aranžmana',
+    },
+    {
         title: 'Paketi',
         href: '/paketi',
         icon: Boxes,
@@ -124,9 +130,7 @@ export function AppSidebar() {
     };
     const grantedPermissions = new Set(auth?.user?.permissions ?? []);
     const visibleNavItems = mainNavItems.filter(
-        (item) =>
-            !item.permission ||
-            grantedPermissions.has(item.permission),
+        (item) => !item.permission || grantedPermissions.has(item.permission),
     );
 
     return (

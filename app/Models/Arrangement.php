@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Arrangement extends Model
@@ -58,6 +59,11 @@ class Arrangement extends Model
             'is_active' => 'boolean',
             'subagentski_aranzman' => 'boolean',
         ];
+    }
+
+    public function websiteContent(): HasOne
+    {
+        return $this->hasOne(ArrangementWebsiteContent::class);
     }
 
     /**

@@ -35,7 +35,7 @@ export default function TiptapEditor({
         },
         editorProps: {
             attributes: {
-                class: `w-full rounded-md border border-input bg-background p-3 text-sm focus:outline-none ${minHeightClassName}`,
+                class: `w-full rounded-md border border-input bg-background p-3 text-sm focus:outline-none [&_h1]:text-2xl [&_h1]:font-bold [&_h2]:text-xl [&_h2]:font-semibold [&_h3]:text-lg [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-2 [&_blockquote]:pl-3 [&_p]:my-2 ${minHeightClassName}`,
             },
         },
     });

@@ -17,6 +17,7 @@ class ArrangementsApiController extends Controller
 
         $arrangements = Arrangement::query()
             ->with([
+                'websiteContent' => fn ($query) => $query->where('status', 'published'),
                 'packages:id,aranzman_id,naziv,cijena,is_active',
                 'images:id,aranzman_id,putanja,is_primary',
                 'webReservations:id,aranzman_id,paket_id,ime,prezime,email,broj_telefona,broj_putnika,status,source_domain,source_url,landing_page_url,referrer_url,utm_source,utm_medium,utm_campaign,utm_term,utm_content,payload,converted_at,created_at',
@@ -83,6 +84,7 @@ class ArrangementsApiController extends Controller
     public function show(Arrangement $arrangement): JsonResponse
     {
         $arrangement->load([
+            'websiteContent' => fn ($query) => $query->where('status', 'published'),
             'packages',
             'images:id,aranzman_id,putanja,is_primary',
             'webReservations:id,aranzman_id,paket_id,ime,prezime,email,broj_telefona,broj_putnika,status,source_domain,source_url,landing_page_url,referrer_url,utm_source,utm_medium,utm_campaign,utm_term,utm_content,payload,converted_at,created_at',

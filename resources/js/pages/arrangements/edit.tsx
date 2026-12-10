@@ -897,6 +897,11 @@ export default function EditArrangement({
                         </summary>
 
                         <div className="mt-4 space-y-5">
+                            <Button asChild variant="outline">
+                                <Link href={`/website/aranzmani/${aranzman.id}/uredi`}>
+                                    Uredite website sadržaj, galeriju i objavu
+                                </Link>
+                            </Button>
                             <div className="grid gap-2">
                                 <Label>Plan putovanja</Label>
                                 <SimpleRichTextEditor

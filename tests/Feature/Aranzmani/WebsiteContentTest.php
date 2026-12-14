@@ -19,7 +19,7 @@ beforeEach(function () {
         'opis_putovanja' => 'Operational description', 'datum_polaska' => '2027-06-01',
         'datum_povratka' => '2027-06-03', 'trajanje_dana' => 3, 'tip_prevoza' => 'Bus', 'tip_smjestaja' => 'Hotel',
     ]);
-    $this->url = '/website/aranzmani/'.$this->arrangement->id;
+    $this->url = '/aranzmani/'.$this->arrangement->id.'/website-informacije';
 });
 
 function websitePayload(array $overrides = []): array
@@ -49,14 +49,14 @@ test('website content saves separately and supports publishing and returning to 
     expect(ArrangementWebsiteContent::count())->toBe(1);
 });
 
-test('website search and editor attach content to the selected existing arrangement', function () {
-    $this->getJson('/website/aranzmani/pretraga?q=WEB-1')->assertOk()->assertJsonPath('0.id', $this->arrangement->id);
-    $this->get($this->url.'/uredi')->assertRedirect('/aranzmani/'.$this->arrangement->id.'/uredi#website-informacije');
+test('removed standalone website routes are unavailable while the arrangement editor remains available', function () {
+    foreach (['/website/aranzmani', '/website/aranzmani/dodaj', '/website/aranzmani/pretraga', '/website/aranzmani/'.$this->arrangement->id.'/uredi'] as $url) {
+        $this->get($url)->assertNotFound();
+    }
+    $this->post('/website/aranzmani/'.$this->arrangement->id, websitePayload())->assertNotFound();
     $this->get('/aranzmani/'.$this->arrangement->id.'/uredi')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('arrangements/edit')->where('aranzman.id', $this->arrangement->id)
         ->where('websiteContent', null)->has('websiteCategories')->has('websiteTags'));
-    $this->get('/website/aranzmani/dodaj')->assertOk();
-    $this->get('/website/aranzmani')->assertOk();
 });
 
 test('media can be uploaded retained replaced and removed', function () {
@@ -83,7 +83,7 @@ test('invalid slugs duplicate slugs foreign media and unsupported files are reje
     $second = $this->arrangement->replicate();
     $second->sifra = 'WEB-2';
     $second->save();
-    $this->post('/website/aranzmani/'.$second->id, websitePayload())->assertSessionHasErrors('slug');
+    $this->post('/aranzmani/'.$second->id.'/website-informacije', websitePayload())->assertSessionHasErrors('slug');
     $this->post($this->url, websitePayload(['slug' => '../invalid', 'kept_gallery' => ['other/path.jpg'], 'gallery_uploads' => [UploadedFile::fake()->create('bad.svg', 1, 'image/svg+xml')]]))
         ->assertSessionHasErrors(['slug', 'kept_gallery.0', 'gallery_uploads.0']);
 });
@@ -105,9 +105,7 @@ test('draft content is hidden from API while published content includes media an
 
 test('users without arrangement editing permission cannot edit website content', function () {
     $this->actingAs(User::factory()->create());
-    $this->get($this->url.'/uredi')->assertForbidden();
     $this->post($this->url, websitePayload())->assertForbidden();
-    $this->getJson('/website/aranzmani/pretraga?q=WEB')->assertForbidden();
 });
 
 test('arrangement editor loads saved website fields and saves them without leaving the arrangement', function () {

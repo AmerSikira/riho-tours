@@ -112,10 +112,12 @@ class ReservationsController extends Controller
             $rezervacijeQuery
                 ->orderBy('broj_putnika', $sortDirection)
                 ->orderBy('order_num', 'desc');
+        } elseif ($sortBy === 'created_at') {
+            $rezervacijeQuery->orderBy('created_at', $sortDirection)->orderByDesc('order_num');
         } else {
-            $sortBy = '';
-            $sortDirection = 'asc';
-            $rezervacijeQuery->latest('order_num');
+            $sortBy = 'created_at';
+            $sortDirection = 'desc';
+            $rezervacijeQuery->latest('created_at')->latest('order_num');
         }
 
         $rezervacije = $rezervacijeQuery

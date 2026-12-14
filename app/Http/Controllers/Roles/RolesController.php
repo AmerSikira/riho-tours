@@ -7,6 +7,7 @@ use App\Http\Requests\Uloge\StoreUlogaRequest;
 use App\Http\Requests\Uloge\UpdateUlogaRequest;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Support\ListSorting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -21,6 +22,7 @@ class RolesController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['name', 'users_count']);
 
         $roles = Role::query()
             ->with(['permissions:id,name'])
@@ -28,7 +30,7 @@ class RolesController extends Controller
             ->when($search !== '', function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%");
             })
-            ->orderBy('name')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->get(['id', 'name', 'guard_name']);
 
         return Inertia::render('roles/index', [
@@ -39,6 +41,7 @@ class RolesController extends Controller
                 'permissions' => $role->permissions->pluck('name')->values()->all(),
             ]),
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
             ],
             'status' => $request->session()->get('status'),

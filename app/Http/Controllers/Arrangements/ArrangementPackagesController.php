@@ -7,7 +7,9 @@ use App\Http\Requests\Aranzmani\StoreAranzmanPaketRequest;
 use App\Http\Requests\Aranzmani\UpdateAranzmanPaketRequest;
 use App\Models\Arrangement;
 use App\Models\ArrangementPackage;
+use App\Support\ListSorting;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -16,9 +18,12 @@ class ArrangementPackagesController extends Controller
     /**
      * Display all packages for a specific arrangement.
      */
-    public function index(Arrangement $aranzman): Response
+    public function index(Request $request, Arrangement $aranzman): Response
     {
+        $sorting = new ListSorting($request, ['naziv', 'cijena', 'is_active']);
+
         return Inertia::render('arrangements/packages/index', [
+            'filters' => $sorting->filters(),
             'aranzman' => [
                 'id' => $aranzman->id,
                 'sifra' => $aranzman->sifra,
@@ -26,7 +31,7 @@ class ArrangementPackagesController extends Controller
                 'subagentski_aranzman' => (bool) $aranzman->subagentski_aranzman,
             ],
             'paketi' => $aranzman->packages()
-                ->orderBy('naziv')
+                ->tap(fn ($query) => $sorting->apply($query))
                 ->get([
                     'id',
                     'naziv',

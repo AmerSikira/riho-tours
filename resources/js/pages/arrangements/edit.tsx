@@ -875,7 +875,6 @@ export default function EditArrangement({
                 </form>
                 <WebsiteContentEditor
                     key={aranzman.id}
-                    embedded
                     arrangement={aranzman}
                     content={websiteContent}
                     categories={websiteCategories}

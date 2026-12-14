@@ -50,13 +50,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('blagajna/izvoz', [BlagajnaController::class, 'export'])
         ->middleware('permission:izvoz blagajne')
         ->name('blagajna.export');
-    Route::prefix('website/aranzmani')->middleware('permission:uređivanje aranžmana')->group(function () {
-        Route::get('/', [WebsiteContentController::class, 'index'])->name('website.index');
-        Route::get('pretraga', [WebsiteContentController::class, 'search']);
-        Route::get('dodaj', [WebsiteContentController::class, 'create']);
-        Route::get('{aranzman}/uredi', [WebsiteContentController::class, 'edit']);
-        Route::post('{aranzman}', [WebsiteContentController::class, 'save']);
-    });
+    Route::post('aranzmani/{aranzman}/website-informacije', [WebsiteContentController::class, 'save'])
+        ->middleware('permission:uređivanje aranžmana')
+        ->name('aranzmani.website.save');
     Route::get('aranzmani', [ArrangementsController::class, 'index'])
         ->middleware('permission:pregled aranžmana')
         ->name('aranzmani.index');

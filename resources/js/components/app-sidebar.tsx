@@ -45,12 +45,6 @@ const mainNavItems: NavItem[] = [
         permission: 'pregled aranžmana',
     },
     {
-        title: 'Web stranica',
-        href: '/website/aranzmani',
-        icon: Globe,
-        permission: 'uređivanje aranžmana',
-    },
-    {
         title: 'Paketi',
         href: '/paketi',
         icon: Boxes,

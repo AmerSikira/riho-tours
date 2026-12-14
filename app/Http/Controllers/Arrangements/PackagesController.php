@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Arrangements;
 
 use App\Http\Controllers\Controller;
 use App\Models\ArrangementPackage;
+use App\Support\ListSorting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -17,6 +18,7 @@ class PackagesController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['naziv', 'broj_aranzmana', 'broj_aktivnih'], 'naziv');
 
         $paketi = ArrangementPackage::query()
             ->whereHas('arrangement')
@@ -25,18 +27,20 @@ class PackagesController extends Controller
             })
             ->select([
                 DB::raw('MIN(id) as id'),
+                DB::raw('MAX(created_at) as created_at'),
                 'naziv',
                 DB::raw('COUNT(DISTINCT aranzman_id) as broj_aranzmana'),
                 DB::raw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as broj_aktivnih'),
             ])
             ->groupBy('naziv')
-            ->orderBy('naziv')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->paginate(15)
             ->withQueryString();
 
         return Inertia::render('packages/index', [
             'paketi' => $paketi,
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
             ],
         ]);

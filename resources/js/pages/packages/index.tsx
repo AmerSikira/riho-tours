@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +24,8 @@ type Props = {
         total: number;
     };
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
     };
 };
@@ -42,7 +45,11 @@ export default function PackagesIndex({ paketi: packages, filters }: Props) {
 
         router.get(
             '/paketi',
-            { pretraga: searchValue.trim() || undefined },
+            {
+                sort_by: filters.sort_by,
+                sort_direction: filters.sort_direction,
+                pretraga: searchValue.trim() || undefined,
+            },
             { preserveState: true, replace: true },
         );
     };
@@ -50,7 +57,12 @@ export default function PackagesIndex({ paketi: packages, filters }: Props) {
     const goToPage = (page: number) => {
         router.get(
             '/paketi',
-            { pretraga: searchValue.trim() || undefined, page },
+            {
+                sort_by: filters.sort_by,
+                sort_direction: filters.sort_direction,
+                pretraga: searchValue.trim() || undefined,
+                page,
+            },
             { preserveState: true, replace: true },
         );
     };
@@ -83,55 +95,65 @@ export default function PackagesIndex({ paketi: packages, filters }: Props) {
                     </Button>
                 </form>
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Naziv paketa</th>
-                                <th className="px-4 py-3 font-medium">Broj aranžmana</th>
-                                <th className="px-4 py-3 font-medium">
-                                    Aktivne veze
-                                </th>
-                                <th className="px-4 py-3 text-right font-medium">
-                                    Detalji
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {packages.data.length > 0 ? (
-                                packages.data.map((packageItem) => (
-                                    <tr
-                                        key={packageItem.id}
-                                        className="border-t border-sidebar-border/70"
-                                    >
-                                        <td className="px-4 py-3">{packageItem.naziv}</td>
-                                        <td className="px-4 py-3">
-                                            {packageItem.broj_aranzmana}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {packageItem.broj_aktivnih}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <Button variant="outline" asChild>
-                                                <Link href={`/paketi/${packageItem.id}`}>
-                                                    Otvori paket
-                                                </Link>
-                                            </Button>
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            naziv: 'Naziv paketa',
+                            broj_aranzmana: 'Broj aranžmana',
+                            broj_aktivnih: 'Aktivne veze',
+                        }}
+                    />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Naziv paketa</th>
+                                    <th className="px-4 py-3 font-medium">Broj aranžmana</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        Aktivne veze
+                                    </th>
+                                    <th className="px-4 py-3 text-right font-medium">
+                                        Detalji
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {packages.data.length > 0 ? (
+                                    packages.data.map((packageItem) => (
+                                        <tr
+                                            key={packageItem.id}
+                                            className="border-t border-sidebar-border/70"
+                                        >
+                                            <td className="px-4 py-3">{packageItem.naziv}</td>
+                                            <td className="px-4 py-3">
+                                                {packageItem.broj_aranzmana}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {packageItem.broj_aktivnih}
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <Button variant="outline" asChild>
+                                                    <Link href={`/paketi/${packageItem.id}`}>
+                                                        Otvori paket
+                                                    </Link>
+                                                </Button>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={4}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema paketa za prikaz.
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={4}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema paketa za prikaz.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

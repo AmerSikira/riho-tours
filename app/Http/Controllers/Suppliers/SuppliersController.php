@@ -7,6 +7,7 @@ use App\Http\Requests\Suppliers\StoreSupplierRequest;
 use App\Http\Requests\Suppliers\UpdateSupplierRequest;
 use App\Models\Reservation;
 use App\Models\Supplier;
+use App\Support\ListSorting;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,7 @@ class SuppliersController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['company_name', 'city', 'email']);
 
         $suppliers = Supplier::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -33,7 +35,7 @@ class SuppliersController extends Controller
                         ->orWhere('odgovorna_osoba', 'like', "%{$search}%");
                 });
             })
-            ->orderBy('company_name')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->paginate(15)
             ->withQueryString();
 
@@ -50,6 +52,7 @@ class SuppliersController extends Controller
                 'city' => $supplier->city,
             ]),
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
             ],
             'status' => $request->session()->get('status'),

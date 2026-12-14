@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,8 @@ type Props = {
         total: number;
     };
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
     };
     analytics: {
@@ -91,6 +94,7 @@ export default function WebReservationsIndex({ web_reservations, filters, analyt
         event.preventDefault();
 
         router.get('/web-rezervacije', {
+            sort_by: filters.sort_by,            sort_direction: filters.sort_direction,
             pretraga: search.trim() || undefined,
         }, {
             preserveState: true,
@@ -100,6 +104,7 @@ export default function WebReservationsIndex({ web_reservations, filters, analyt
 
     const goToPage = (page: number) => {
         router.get('/web-rezervacije', {
+            sort_by: filters.sort_by,            sort_direction: filters.sort_direction,
             pretraga: search.trim() || undefined,
             page,
         }, {
@@ -233,52 +238,64 @@ export default function WebReservationsIndex({ web_reservations, filters, analyt
                     </div>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3">Klijent</th>
-                                <th className="px-4 py-3">Aranžman</th>
-                                <th className="px-4 py-3">Domena</th>
-                                <th className="px-4 py-3">Status</th>
-                                <th className="px-4 py-3">Kreirano</th>
-                                <th className="px-4 py-3 text-right">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {web_reservations.data.map((row) => (
-                                <tr key={row.id} className="border-t border-sidebar-border/70">
-                                    <td className="px-4 py-3">
-                                        <div className="font-medium">
-                                            {[row.ime, row.prezime].filter(Boolean).join(' ') || '-'}
-                                        </div>
-                                        <div className="text-xs text-muted-foreground">
-                                            {row.email || row.broj_telefona || '-'}
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        {row.arrangement
-                                            ? `${row.arrangement.sifra} - ${row.arrangement.naziv_putovanja}`
-                                            : '-'}
-                                    </td>
-                                    <td className="px-4 py-3">{row.source_domain || '-'}</td>
-                                    <td className="px-4 py-3">
-                                        <Badge variant="secondary">{statusLabel(row.status)}</Badge>
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        {formatDateDisplay(row.created_at)}
-                                    </td>
-                                    <td className="px-4 py-3 text-right">
-                                        <Button variant="outline" asChild>
-                                            <Link href={`/web-rezervacije/${row.id}`}>
-                                                Detalji
-                                            </Link>
-                                        </Button>
-                                    </td>
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            ime: 'Ime',
+                            prezime: 'Prezime',
+                            email: 'Email',
+                            broj_putnika: 'Broj putnika',
+                            status: 'Status',
+                        }}
+                    />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3">Klijent</th>
+                                    <th className="px-4 py-3">Aranžman</th>
+                                    <th className="px-4 py-3">Domena</th>
+                                    <th className="px-4 py-3">Status</th>
+                                    <th className="px-4 py-3">Kreirano</th>
+                                    <th className="px-4 py-3 text-right">Akcije</th>
                                 </tr>
-                            ))}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {web_reservations.data.map((row) => (
+                                    <tr key={row.id} className="border-t border-sidebar-border/70">
+                                        <td className="px-4 py-3">
+                                            <div className="font-medium">
+                                                {[row.ime, row.prezime].filter(Boolean).join(' ') || '-'}
+                                            </div>
+                                            <div className="text-xs text-muted-foreground">
+                                                {row.email || row.broj_telefona || '-'}
+                                            </div>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {row.arrangement
+                                                ? `${row.arrangement.sifra} - ${row.arrangement.naziv_putovanja}`
+                                                : '-'}
+                                        </td>
+                                        <td className="px-4 py-3">{row.source_domain || '-'}</td>
+                                        <td className="px-4 py-3">
+                                            <Badge variant="secondary">{statusLabel(row.status)}</Badge>
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            {formatDateDisplay(row.created_at)}
+                                        </td>
+                                        <td className="px-4 py-3 text-right">
+                                            <Button variant="outline" asChild>
+                                                <Link href={`/web-rezervacije/${row.id}`}>
+                                                    Detalji
+                                                </Link>
+                                            </Button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

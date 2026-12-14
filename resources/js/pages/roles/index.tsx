@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -24,6 +25,8 @@ type RoleRow = {
 type Props = {
     roles: RoleRow[];
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
     };
     status?: string;
@@ -47,6 +50,7 @@ export default function UlogeIndex({ roles, filters, status, error }: Props) {
         router.get(
             '/uloge',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
             },
             {
@@ -109,75 +113,84 @@ export default function UlogeIndex({ roles, filters, status, error }: Props) {
                     </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Naziv uloge</th>
-                                <th className="px-4 py-3 font-medium">Broj korisnika</th>
-                                <th className="px-4 py-3 font-medium">Dozvole</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {roles.length > 0 ? (
-                                roles.map((role) => (
-                                    <tr
-                                        key={role.id}
-                                        className="border-t border-sidebar-border/70"
-                                    >
-                                        <td className="px-4 py-3">{role.name}</td>
-                                        <td className="px-4 py-3">{role.users_count}</td>
-                                        <td className="px-4 py-3">
-                                            {role.permissions.length > 0
-                                                ? role.permissions.join(', ')
-                                                : 'Nema dozvola'}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije uloge"
-                                                    >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link href={`/uloge/${role.id}/uredi`}>
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            handleDeleteRole(
-                                                                role.id
-                                                            )
-                                                        }
-                                                    >
-                                                        Obrisati
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            name: 'Naziv',
+                            users_count: 'Broj korisnika',
+                        }}
+                    />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Naziv uloge</th>
+                                    <th className="px-4 py-3 font-medium">Broj korisnika</th>
+                                    <th className="px-4 py-3 font-medium">Dozvole</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {roles.length > 0 ? (
+                                    roles.map((role) => (
+                                        <tr
+                                            key={role.id}
+                                            className="border-t border-sidebar-border/70"
+                                        >
+                                            <td className="px-4 py-3">{role.name}</td>
+                                            <td className="px-4 py-3">{role.users_count}</td>
+                                            <td className="px-4 py-3">
+                                                {role.permissions.length > 0
+                                                    ? role.permissions.join(', ')
+                                                    : 'Nema dozvola'}
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije uloge"
+                                                        >
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/uloge/${role.id}/uredi`}>
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                handleDeleteRole(
+                                                                    role.id
+                                                                )
+                                                            }
+                                                        >
+                                                            Obrisati
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={4}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema uloga za zadanu pretragu.
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={4}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema uloga za zadanu pretragu.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </AppLayout>

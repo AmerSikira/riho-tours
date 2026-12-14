@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +36,8 @@ type Props = {
         total: number;
     };
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
     };
     status?: string;
@@ -56,6 +59,7 @@ export default function SuppliersIndex({ dobavljaci: suppliers, filters, status 
         router.get(
             '/dobavljaci',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
             },
             {
@@ -77,6 +81,7 @@ export default function SuppliersIndex({ dobavljaci: suppliers, filters, status 
         router.get(
             '/dobavljaci',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
                 page,
             },
@@ -130,92 +135,102 @@ export default function SuppliersIndex({ dobavljaci: suppliers, filters, status 
                     </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Naziv kompanije</th>
-                                <th className="px-4 py-3 font-medium">ID / PDV</th>
-                                <th className="px-4 py-3 font-medium">Odgovorna osoba</th>
-                                <th className="px-4 py-3 font-medium">Kontakt</th>
-                                <th className="px-4 py-3 font-medium">Adresa</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {suppliers.data.length > 0 ? (
-                                suppliers.data.map((supplier) => (
-                                    <tr key={supplier.id} className="border-t border-sidebar-border/70">
-                                        <td className="px-4 py-3 font-medium">
-                                            {supplier.company_name}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <div>{supplier.company_id || '-'}</div>
-                                            <div className="text-xs text-muted-foreground">
-                                                PDV: {supplier.pdv || '-'}
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">{supplier.odgovorna_osoba || '-'}</td>
-                                        <td className="px-4 py-3">
-                                            <div>{supplier.phone || '-'}</div>
-                                            <div className="text-xs text-muted-foreground">
-                                                {supplier.email || 'Bez email-a'}
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {[supplier.address, supplier.city]
-                                                .filter(Boolean)
-                                                .join(', ') || '-'}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije dobavljača"
-                                                    >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link href={`/dobavljaci/${supplier.id}`}>
-                                                            Detalji
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/dobavljaci/${supplier.id}/uredi`}
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            company_name: 'Naziv kompanije',
+                            city: 'Grad',
+                            email: 'Email',
+                        }}
+                    />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Naziv kompanije</th>
+                                    <th className="px-4 py-3 font-medium">ID / PDV</th>
+                                    <th className="px-4 py-3 font-medium">Odgovorna osoba</th>
+                                    <th className="px-4 py-3 font-medium">Kontakt</th>
+                                    <th className="px-4 py-3 font-medium">Adresa</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {suppliers.data.length > 0 ? (
+                                    suppliers.data.map((supplier) => (
+                                        <tr key={supplier.id} className="border-t border-sidebar-border/70">
+                                            <td className="px-4 py-3 font-medium">
+                                                {supplier.company_name}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div>{supplier.company_id || '-'}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    PDV: {supplier.pdv || '-'}
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3">{supplier.odgovorna_osoba || '-'}</td>
+                                            <td className="px-4 py-3">
+                                                <div>{supplier.phone || '-'}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {supplier.email || 'Bez email-a'}
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {[supplier.address, supplier.city]
+                                                    .filter(Boolean)
+                                                    .join(', ') || '-'}
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije dobavljača"
                                                         >
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() => handleDelete(supplier)}
-                                                    >
-                                                        Obrišite
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/dobavljaci/${supplier.id}`}>
+                                                                Detalji
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem asChild>
+                                                            <Link
+                                                                href={`/dobavljaci/${supplier.id}/uredi`}
+                                                            >
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() => handleDelete(supplier)}
+                                                        >
+                                                            Obrišite
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={6}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema dobavljača za prikaz.
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={6}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema dobavljača za prikaz.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

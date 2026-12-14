@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -34,6 +35,8 @@ type Props = {
         total: number;
     };
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
     };
     status?: string;
@@ -56,6 +59,7 @@ export default function KorisniciIndex({ users, filters, status }: Props) {
         router.get(
             '/korisnici',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
             },
             {
@@ -77,6 +81,7 @@ export default function KorisniciIndex({ users, filters, status }: Props) {
         router.get(
             '/korisnici',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
                 page,
             },
@@ -132,97 +137,107 @@ export default function KorisniciIndex({ users, filters, status }: Props) {
                     </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Ime i prezime</th>
-                                <th className="px-4 py-3 font-medium">Email</th>
-                                <th className="px-4 py-3 font-medium">RoleRow</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users.data.length > 0 ? (
-                                users.data.map((user) => (
-                                    <tr
-                                        key={user.id}
-                                        className="border-t border-sidebar-border/70"
-                                    >
-                                        <td className="px-4 py-3">{user.name}</td>
-                                        <td className="px-4 py-3">{user.email}</td>
-                                        <td className="px-4 py-3">
-                                            {user.role ?? 'Nije dodijeljena'}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant="outline"
-                                                className={activeStatusBadgeClass(
-                                                    user.is_active,
-                                                )}
-                                            >
-                                                {activeStatusLabel(user.is_active)}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije korisnika"
-                                                    >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/korisnici/${user.id}`}
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            name: 'Ime i prezime',
+                            email: 'Email',
+                            is_active: 'Status',
+                        }}
+                    />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Ime i prezime</th>
+                                    <th className="px-4 py-3 font-medium">Email</th>
+                                    <th className="px-4 py-3 font-medium">RoleRow</th>
+                                    <th className="px-4 py-3 font-medium">Status</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users.data.length > 0 ? (
+                                    users.data.map((user) => (
+                                        <tr
+                                            key={user.id}
+                                            className="border-t border-sidebar-border/70"
+                                        >
+                                            <td className="px-4 py-3">{user.name}</td>
+                                            <td className="px-4 py-3">{user.email}</td>
+                                            <td className="px-4 py-3">
+                                                {user.role ?? 'Nije dodijeljena'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant="outline"
+                                                    className={activeStatusBadgeClass(
+                                                        user.is_active,
+                                                    )}
+                                                >
+                                                    {activeStatusLabel(user.is_active)}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije korisnika"
                                                         >
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem
-                                                        onClick={() =>
-                                                            handleToggleStatus(
-                                                                user
-                                                            )
-                                                        }
-                                                    >
-                                                        {user.is_active
-                                                            ? 'Deaktivirati'
-                                                            : 'Aktivirati'}
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            handleDeleteUser(
-                                                                user
-                                                            )
-                                                        }
-                                                    >
-                                                        Obrisati
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link
+                                                                href={`/korisnici/${user.id}`}
+                                                            >
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuItem
+                                                            onClick={() =>
+                                                                handleToggleStatus(
+                                                                    user
+                                                                )
+                                                            }
+                                                        >
+                                                            {user.is_active
+                                                                ? 'Deaktivirati'
+                                                                : 'Aktivirati'}
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                handleDeleteUser(
+                                                                    user
+                                                                )
+                                                            }
+                                                        >
+                                                            Obrisati
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={5}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema rezultata za zadanu pretragu.
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={5}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema rezultata za zadanu pretragu.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

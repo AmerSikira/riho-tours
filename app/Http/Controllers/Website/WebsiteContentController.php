@@ -5,40 +5,11 @@ namespace App\Http\Controllers\Website;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Website\SaveWebsiteContentRequest;
 use App\Models\Arrangement;
-use App\Models\ArrangementWebsiteContent;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Inertia\Inertia;
 
 class WebsiteContentController extends Controller
 {
-    public function index()
-    {
-        return Inertia::render('website/index', [
-            'contents' => ArrangementWebsiteContent::query()->whereHas('arrangement')->with('arrangement:id,sifra,naziv_putovanja')->latest()->paginate(20),
-        ]);
-    }
-
-    public function search(Request $request)
-    {
-        $search = mb_substr(trim((string) $request->string('q')), 0, 100);
-
-        return Arrangement::query()->where(function ($query) use ($search) {
-            $query->where('naziv_putovanja', 'like', "%{$search}%")->orWhere('sifra', 'like', "%{$search}%");
-        })->orderBy('naziv_putovanja')->limit(20)->get(['id', 'sifra', 'naziv_putovanja']);
-    }
-
-    public function create()
-    {
-        return Inertia::render('website/edit', ['arrangement' => null, 'content' => null, 'categories' => [], 'tags' => []]);
-    }
-
-    public function edit(Arrangement $aranzman)
-    {
-        return redirect('/aranzmani/'.$aranzman->id.'/uredi#website-informacije');
-    }
-
     public function save(SaveWebsiteContentRequest $request, Arrangement $aranzman)
     {
         $data = $request->safe()->except(['main_image_upload', 'gallery_uploads', 'kept_gallery', 'remove_main_image']);

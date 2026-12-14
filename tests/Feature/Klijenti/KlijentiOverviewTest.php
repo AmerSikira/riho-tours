@@ -2,12 +2,15 @@
 
 use App\Models\Client;
 use App\Models\User;
+use Database\Seeders\RolesSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->seed(RolesSeeder::class);
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $this->actingAs($user);
 });

@@ -7,6 +7,7 @@ use App\Http\Requests\Korisnici\StoreKorisnikRequest;
 use App\Http\Requests\Korisnici\UpdateKorisnikRequest;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\ListSorting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -22,13 +23,14 @@ class UsersController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['name', 'email', 'is_active']);
 
         $users = User::query()
             ->with('roles:id,name')
             ->when($search !== '', function ($query) use ($search) {
                 $query->where('name', 'like', "%{$search}%");
             })
-            ->orderBy('name')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->paginate(15, ['id', 'name', 'email', 'is_active', 'created_at'])
             ->withQueryString();
 
@@ -46,6 +48,7 @@ class UsersController extends Controller
         return Inertia::render('users/index', [
             'users' => $users,
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
             ],
             'status' => $request->session()->get('status'),

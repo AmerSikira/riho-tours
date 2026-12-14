@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,8 @@ type Props = {
         total: number;
     };
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
         datum_od?: string;
         datum_do?: string;
@@ -64,6 +67,7 @@ export default function ArrangementsIndex({ aranzmani: arrangements, filters, st
         router.get(
             '/aranzmani',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
                 datum_od: datumOd || undefined,
                 datum_do: datumDo || undefined,
@@ -83,6 +87,7 @@ export default function ArrangementsIndex({ aranzmani: arrangements, filters, st
         router.get(
             '/aranzmani',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
                 datum_od: datumOd || undefined,
                 datum_do: datumDo || undefined,
@@ -150,104 +155,117 @@ export default function ArrangementsIndex({ aranzmani: arrangements, filters, st
                     </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Šifra</th>
-                                <th className="px-4 py-3 font-medium">Naziv</th>
-                                <th className="px-4 py-3 font-medium">Destinacija</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 font-medium">Prijavljeno</th>
-                                <th className="px-4 py-3 font-medium">Paketi</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {arrangements.data.length > 0 ? (
-                                arrangements.data.map((aranzman) => (
-                                    <tr
-                                        key={aranzman.id}
-                                        className="border-t border-sidebar-border/70"
-                                    >
-                                        <td className="px-4 py-3">{aranzman.sifra}</td>
-                                        <td className="px-4 py-3">
-                                            {aranzman.naziv_putovanja}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {aranzman.destinacija}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant="outline"
-                                                className={activeStatusBadgeClass(
-                                                    aranzman.is_active,
-                                                )}
-                                            >
-                                                {activeStatusLabel(
-                                                    aranzman.is_active,
-                                                )}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {aranzman.broj_prijavljenih ?? 0}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Button variant="outline" size="sm" asChild>
-                                                <Link
-                                                    href={`/aranzmani/${aranzman.id}/paketi`}
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            sifra: 'Šifra',
+                            naziv_putovanja: 'Naziv putovanja',
+                            destinacija: 'Destinacija',
+                            datum_polaska: 'Datum polaska',
+                            datum_povratka: 'Datum povratka',
+                            is_active: 'Status',
+                        }}
+                    />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Šifra</th>
+                                    <th className="px-4 py-3 font-medium">Naziv</th>
+                                    <th className="px-4 py-3 font-medium">Destinacija</th>
+                                    <th className="px-4 py-3 font-medium">Status</th>
+                                    <th className="px-4 py-3 font-medium">Prijavljeno</th>
+                                    <th className="px-4 py-3 font-medium">Paketi</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {arrangements.data.length > 0 ? (
+                                    arrangements.data.map((aranzman) => (
+                                        <tr
+                                            key={aranzman.id}
+                                            className="border-t border-sidebar-border/70"
+                                        >
+                                            <td className="px-4 py-3">{aranzman.sifra}</td>
+                                            <td className="px-4 py-3">
+                                                {aranzman.naziv_putovanja}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {aranzman.destinacija}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant="outline"
+                                                    className={activeStatusBadgeClass(
+                                                        aranzman.is_active,
+                                                    )}
                                                 >
-                                                    Otvori pakete
-                                                </Link>
-                                            </Button>
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije aranžmana"
+                                                    {activeStatusLabel(
+                                                        aranzman.is_active,
+                                                    )}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {aranzman.broj_prijavljenih ?? 0}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Button variant="outline" size="sm" asChild>
+                                                    <Link
+                                                        href={`/aranzmani/${aranzman.id}/paketi`}
                                                     >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/aranzmani/${aranzman.id}/uredi`}
+                                                        Otvori pakete
+                                                    </Link>
+                                                </Button>
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije aranžmana"
                                                         >
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            handleDelete(
-                                                                aranzman.id
-                                                            )
-                                                        }
-                                                    >
-                                                        Obrisati
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link
+                                                                href={`/aranzmani/${aranzman.id}/uredi`}
+                                                            >
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                handleDelete(
+                                                                    aranzman.id
+                                                                )
+                                                            }
+                                                        >
+                                                            Obrisati
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={7}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema aranžmana za zadanu pretragu.
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema aranžmana za zadanu pretragu.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

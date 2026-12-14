@@ -6,8 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Clients\StoreClientRequest;
 use App\Http\Requests\Clients\UpdateClientRequest;
 use App\Models\Client;
-use Illuminate\Http\RedirectResponse;
+use App\Support\ListSorting;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -27,6 +28,7 @@ class ClientsController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['ime', 'prezime', 'city', 'email']);
 
         $klijenti = Client::query()
             ->when($search !== '', function ($query) use ($search) {
@@ -38,8 +40,7 @@ class ClientsController extends Controller
                         ->orWhere('city', 'like', "%{$search}%");
                 });
             })
-            ->orderBy('prezime')
-            ->orderBy('ime')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->paginate(15)
             ->withQueryString();
 
@@ -63,6 +64,7 @@ class ClientsController extends Controller
         return Inertia::render('clients/index', [
             'klijenti' => $klijenti,
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
             ],
             'status' => session('status'),

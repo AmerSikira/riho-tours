@@ -38,3 +38,12 @@
 - Dodana paginacija na `Izmjene` stranici (backend `paginate` + frontend navigacija `Prethodna/Sljedeća`) uz zadržavanje aktivnih filtera.
 - Seederi prošireni na veliki dataset: višestruki aranžmani, više paketa po aranžmanu, 60+ klijenata i 40+ rezervacija sa stavkama, uz zadržan originalni snapshot unos (`hehe`) i postojeće company settings podatke.
 - Redizajniran korisnički profil ekran na ruti `/korisnici/{id}` u social-style formatu (hero header, profil kartice, sekcioniran edit), uz zadržanu kompatibilnost stare rute `/korisnici/{id}/uredi`.
+
+## 2026-12-14 — List sorting and standalone website removal
+- Added shared server-side sorting and Bosnian sorting controls for arrangements, reservations, users, clients, suppliers, roles, global packages, arrangement packages, and web reservations. Lists default to creation date descending; supported fields can be sorted in either direction. Search and pagination preserve ordering, with deterministic tie breakers.
+- Grouped package lists sort by the most recent creation date in each group. Existing reservation column sorting remains available.
+- Removed the Web stranica sidebar entry, standalone website pages, and all /website/aranzmani routes. Website content remains editable inside arrangements, saving through the permission-protected /aranzmani/{aranzman}/website-informacije endpoint. Removed unused standalone editor search and navigation.
+- Added sorting regressions covering defaults, directions, unsupported input, filtered pagination, grouped packages, and nested packages. Updated website route regressions and repaired outdated permission/cost fixtures in affected tests.
+- Validation: 65 targeted feature tests passed (1131 assertions); production build, TypeScript checking, targeted ESLint, PHP formatting, and git diff whitespace checks passed. Changes are local and have not been deployed.
+
+- Follow-up: moved sorting controls to the right directly above each table, with a compact gap; reservation selection actions and notices now appear above the sorting/table group. TypeScript and targeted ESLint checks passed.

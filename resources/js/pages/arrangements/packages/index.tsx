@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { MoreHorizontal, Plus } from 'lucide-react';
+import ListSort from '@/components/list-sort';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -92,121 +93,125 @@ export default function ArrangementPackagesIndex({
                     </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Naziv paketa</th>
-                                <th className="px-4 py-3 font-medium">Opis</th>
-                                <th className="px-4 py-3 font-medium">Cijena</th>
-                                <th className="px-4 py-3 font-medium">
-                                    {aranzman.subagentski_aranzman ? 'Provizija (%)' : 'Ukupni trošak'}
-                                </th>
-                                <th className="px-4 py-3 font-medium">Potencijalna zarada/osobi</th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {paketi.length > 0 ? (
-                                paketi.map((paket) => (
-                                    (() => {
-                                        const commissionPercent = parseMoney(
-                                            paket.smjestaj_trosak,
-                                        );
-                                        const potentialProfit = aranzman.subagentski_aranzman
-                                            ? (parseMoney(paket.cijena) * commissionPercent) / 100
-                                            : parseMoney(paket.cijena) -
-                                              (parseMoney(paket.smjestaj_trosak) +
+                <div className="space-y-2">
+                    <ListSort columns={{ naziv: 'Naziv paketa', cijena: 'Cijena', is_active: 'Status' }} />
+
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Naziv paketa</th>
+                                    <th className="px-4 py-3 font-medium">Opis</th>
+                                    <th className="px-4 py-3 font-medium">Cijena</th>
+                                    <th className="px-4 py-3 font-medium">
+                                        {aranzman.subagentski_aranzman ? 'Provizija (%)' : 'Ukupni trošak'}
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">Potencijalna zarada/osobi</th>
+                                    <th className="px-4 py-3 font-medium">Status</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {paketi.length > 0 ? (
+                                    paketi.map((paket) => (
+                                        (() => {
+                                            const commissionPercent = parseMoney(
+                                                paket.smjestaj_trosak,
+                                            );
+                                            const potentialProfit = aranzman.subagentski_aranzman
+                                                ? (parseMoney(paket.cijena) * commissionPercent) / 100
+                                                : parseMoney(paket.cijena) -
+                                                  (parseMoney(paket.smjestaj_trosak) +
+                                                      parseMoney(paket.transport_trosak) +
+                                                      parseMoney(paket.fakultativne_stvari_trosak) +
+                                                      parseMoney(paket.ostalo_trosak));
+                                            const totalCosts = aranzman.subagentski_aranzman
+                                                ? parseMoney(paket.cijena) - potentialProfit
+                                                : parseMoney(paket.smjestaj_trosak) +
                                                   parseMoney(paket.transport_trosak) +
                                                   parseMoney(paket.fakultativne_stvari_trosak) +
-                                                  parseMoney(paket.ostalo_trosak));
-                                        const totalCosts = aranzman.subagentski_aranzman
-                                            ? parseMoney(paket.cijena) - potentialProfit
-                                            : parseMoney(paket.smjestaj_trosak) +
-                                              parseMoney(paket.transport_trosak) +
-                                              parseMoney(paket.fakultativne_stvari_trosak) +
-                                              parseMoney(paket.ostalo_trosak);
+                                                  parseMoney(paket.ostalo_trosak);
 
-                                        return (
-                                    <tr
-                                        key={paket.id}
-                                        className="border-t border-sidebar-border/70"
-                                    >
-                                        <td className="px-4 py-3">{paket.naziv}</td>
-                                        <td className="px-4 py-3">
-                                            {paket.opis ?? '-'}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {Number(paket.cijena).toFixed(2)} KM
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {aranzman.subagentski_aranzman
-                                                ? `${commissionPercent.toFixed(2)} %`
-                                                : `${totalCosts.toFixed(2)} KM`}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {potentialProfit.toFixed(2)} KM
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant="outline"
-                                                className={activeStatusBadgeClass(
-                                                    paket.is_active,
-                                                )}
-                                            >
-                                                {activeStatusLabel(
-                                                    paket.is_active,
-                                                )}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije paketa"
-                                                    >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/aranzmani/${aranzman.id}/paketi/${paket.id}/uredi`}
+                                            return (
+                                        <tr
+                                            key={paket.id}
+                                            className="border-t border-sidebar-border/70"
+                                        >
+                                            <td className="px-4 py-3">{paket.naziv}</td>
+                                            <td className="px-4 py-3">
+                                                {paket.opis ?? '-'}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {Number(paket.cijena).toFixed(2)} KM
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {aranzman.subagentski_aranzman
+                                                    ? `${commissionPercent.toFixed(2)} %`
+                                                    : `${totalCosts.toFixed(2)} KM`}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {potentialProfit.toFixed(2)} KM
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant="outline"
+                                                    className={activeStatusBadgeClass(
+                                                        paket.is_active,
+                                                    )}
+                                                >
+                                                    {activeStatusLabel(
+                                                        paket.is_active,
+                                                    )}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije paketa"
                                                         >
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            handleDelete(paket.id)
-                                                        }
-                                                    >
-                                                        Obrisati
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link
+                                                                href={`/aranzmani/${aranzman.id}/paketi/${paket.id}/uredi`}
+                                                            >
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                handleDelete(paket.id)
+                                                            }
+                                                        >
+                                                            Obrisati
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                            );
+                                        })()
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={7}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema paketa za ovaj aranžman.
                                         </td>
                                     </tr>
-                                        );
-                                    })()
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema paketa za ovaj aranžman.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </AppLayout>

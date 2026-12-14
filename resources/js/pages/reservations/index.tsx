@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { ChevronDown, ChevronUp, ChevronsUpDown, MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -73,7 +74,7 @@ type Props = {
     status?: string;
 };
 
-type SortColumn = 'putnik' | 'aranzman' | 'datumi' | 'broj_putnika';
+type SortColumn = 'created_at' | 'putnik' | 'aranzman' | 'datumi' | 'broj_putnika';
 type SortDirection = 'asc' | 'desc';
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -419,183 +420,194 @@ export default function ReservationsIndex({ rezervacije, filters, selected_aranz
                     </div>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="w-12 px-4 py-3 font-medium">
-                                    <Checkbox
-                                        aria-label="Odaberi sve rezervacije na stranici"
-                                        checked={areAllReservationsOnPageSelected ? true : (areSomeReservationsOnPageSelected ? 'indeterminate' : false)}
-                                        onCheckedChange={(checked) => {
-                                            toggleSelectAllReservationsOnPage(checked === true);
-                                        }}
-                                    />
-                                </th>
-                                <th className="px-4 py-3 font-medium">
-                                    <button
-                                        type="button"
-                                        className="inline-flex items-center gap-1.5 hover:text-foreground"
-                                        onClick={() => handleSort('putnik')}
-                                    >
-                                        Putnik
-                                        {renderSortIcon('putnik')}
-                                    </button>
-                                </th>
-                                <th className="px-4 py-3 font-medium">
-                                    <button
-                                        type="button"
-                                        className="inline-flex items-center gap-1.5 hover:text-foreground"
-                                        onClick={() => handleSort('aranzman')}
-                                    >
-                                        Aranžman
-                                        {renderSortIcon('aranzman')}
-                                    </button>
-                                </th>
-                                <th className="px-4 py-3 font-medium">
-                                    <button
-                                        type="button"
-                                        className="inline-flex items-center gap-1.5 hover:text-foreground"
-                                        onClick={() => handleSort('datumi')}
-                                    >
-                                        Datumi
-                                        {renderSortIcon('datumi')}
-                                    </button>
-                                </th>
-                                <th className="px-4 py-3 font-medium">
-                                    <button
-                                        type="button"
-                                        className="inline-flex items-center gap-1.5 hover:text-foreground"
-                                        onClick={() => handleSort('broj_putnika')}
-                                    >
-                                        Broj putnika
-                                        {renderSortIcon('broj_putnika')}
-                                    </button>
-                                </th>
-                                <th className="px-4 py-3 font-medium">Status</th>
-                                <th className="px-4 py-3 font-medium">Plaćanje</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rezervacije.data.length > 0 ? (
-                                rezervacije.data.map((rezervacija) => {
-                                    const tripStartedOrPassed =
-                                        rezervacija.aranzman.datum_polaska !== null &&
-                                        rezervacija.aranzman.datum_polaska <= todayIsoDate;
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            putnik: 'Putnik',
+                            aranzman: 'Aranžman',
+                            datumi: 'Datumi',
+                            broj_putnika: 'Broj putnika',
+                        }}
+                    />
 
-                                    return (
-                                        <tr
-                                            key={rezervacija.id}
-                                            className={`border-t border-sidebar-border/70 ${
-                                                rezervacija.payment_follow_up.tone
-                                                    ? paymentWarningClass(rezervacija.payment_follow_up.tone)
-                                                    : tripStartedOrPassed
-                                                    ? 'bg-muted/30 text-muted-foreground'
-                                                    : ''
-                                            }`}
-                                        >
-                                        <td className="px-4 py-3">
-                                            <Checkbox
-                                                aria-label={`Odaberi rezervaciju ${rezervacija.order_num ?? rezervacija.id}`}
-                                                checked={selectedReservationIds.has(String(rezervacija.id))}
-                                                onCheckedChange={(checked) => {
-                                                    toggleReservationSelection(String(rezervacija.id), checked === true);
-                                                }}
-                                            />
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <div className="font-medium">
-                                                {rezervacija.ime_prezime}
-                                            </div>
-                                            <div className="text-xs text-muted-foreground">
-                                                {rezervacija.email ?? rezervacija.telefon ?? '-'}
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {rezervacija.aranzman.sifra} -{' '}
-                                            {rezervacija.aranzman.naziv_putovanja}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {formatDateDisplay(rezervacija.aranzman.datum_polaska)} -{' '}
-                                            {formatDateDisplay(rezervacija.aranzman.datum_povratka)}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {rezervacija.broj_putnika}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant="outline"
-                                                className={reservationStatusBadgeClass(
-                                                    rezervacija.status,
-                                                )}
-                                            >
-                                                {reservationStatusLabel(
-                                                    rezervacija.status,
-                                                )}
-                                            </Badge>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            <Badge
-                                                variant="outline"
-                                                className={paymentStatusBadgeClass(
-                                                    rezervacija.payment_status.tone,
-                                                )}
-                                            >
-                                                {rezervacija.payment_status.label}
-                                            </Badge>
-                                            {rezervacija.payment_follow_up.tone && (
-                                                <div className="mt-1 text-xs font-semibold">
-                                                    {paymentWarningLabel(rezervacija.payment_follow_up.tone)}
-                                                </div>
-                                            )}
-                                        </td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije rezervacije"
-                                                    >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link
-                                                            href={`/rezervacije/${rezervacija.id}/uredi`}
-                                                        >
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() =>
-                                                            handleDelete(rezervacija)
-                                                        }
-                                                    >
-                                                        Obrisati
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        </td>
-                                        </tr>
-                                    );
-                                })
-                            ) : (
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
                                 <tr>
-                                    <td
-                                        colSpan={8}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema rezervacija za zadane filtere.
-                                    </td>
+                                    <th className="w-12 px-4 py-3 font-medium">
+                                        <Checkbox
+                                            aria-label="Odaberi sve rezervacije na stranici"
+                                            checked={areAllReservationsOnPageSelected ? true : (areSomeReservationsOnPageSelected ? 'indeterminate' : false)}
+                                            onCheckedChange={(checked) => {
+                                                toggleSelectAllReservationsOnPage(checked === true);
+                                            }}
+                                        />
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground"
+                                            onClick={() => handleSort('putnik')}
+                                        >
+                                            Putnik
+                                            {renderSortIcon('putnik')}
+                                        </button>
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground"
+                                            onClick={() => handleSort('aranzman')}
+                                        >
+                                            Aranžman
+                                            {renderSortIcon('aranzman')}
+                                        </button>
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground"
+                                            onClick={() => handleSort('datumi')}
+                                        >
+                                            Datumi
+                                            {renderSortIcon('datumi')}
+                                        </button>
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">
+                                        <button
+                                            type="button"
+                                            className="inline-flex items-center gap-1.5 hover:text-foreground"
+                                            onClick={() => handleSort('broj_putnika')}
+                                        >
+                                            Broj putnika
+                                            {renderSortIcon('broj_putnika')}
+                                        </button>
+                                    </th>
+                                    <th className="px-4 py-3 font-medium">Status</th>
+                                    <th className="px-4 py-3 font-medium">Plaćanje</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
                                 </tr>
-                            )}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {rezervacije.data.length > 0 ? (
+                                    rezervacije.data.map((rezervacija) => {
+                                        const tripStartedOrPassed =
+                                            rezervacija.aranzman.datum_polaska !== null &&
+                                            rezervacija.aranzman.datum_polaska <= todayIsoDate;
+
+                                        return (
+                                            <tr
+                                                key={rezervacija.id}
+                                                className={`border-t border-sidebar-border/70 ${
+                                                    rezervacija.payment_follow_up.tone
+                                                        ? paymentWarningClass(rezervacija.payment_follow_up.tone)
+                                                        : tripStartedOrPassed
+                                                        ? 'bg-muted/30 text-muted-foreground'
+                                                        : ''
+                                                }`}
+                                            >
+                                            <td className="px-4 py-3">
+                                                <Checkbox
+                                                    aria-label={`Odaberi rezervaciju ${rezervacija.order_num ?? rezervacija.id}`}
+                                                    checked={selectedReservationIds.has(String(rezervacija.id))}
+                                                    onCheckedChange={(checked) => {
+                                                        toggleReservationSelection(String(rezervacija.id), checked === true);
+                                                    }}
+                                                />
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <div className="font-medium">
+                                                    {rezervacija.ime_prezime}
+                                                </div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {rezervacija.email ?? rezervacija.telefon ?? '-'}
+                                                </div>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {rezervacija.aranzman.sifra} -{' '}
+                                                {rezervacija.aranzman.naziv_putovanja}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {formatDateDisplay(rezervacija.aranzman.datum_polaska)} -{' '}
+                                                {formatDateDisplay(rezervacija.aranzman.datum_povratka)}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {rezervacija.broj_putnika}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant="outline"
+                                                    className={reservationStatusBadgeClass(
+                                                        rezervacija.status,
+                                                    )}
+                                                >
+                                                    {reservationStatusLabel(
+                                                        rezervacija.status,
+                                                    )}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                <Badge
+                                                    variant="outline"
+                                                    className={paymentStatusBadgeClass(
+                                                        rezervacija.payment_status.tone,
+                                                    )}
+                                                >
+                                                    {rezervacija.payment_status.label}
+                                                </Badge>
+                                                {rezervacija.payment_follow_up.tone && (
+                                                    <div className="mt-1 text-xs font-semibold">
+                                                        {paymentWarningLabel(rezervacija.payment_follow_up.tone)}
+                                                    </div>
+                                                )}
+                                            </td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije rezervacije"
+                                                        >
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link
+                                                                href={`/rezervacije/${rezervacija.id}/uredi`}
+                                                            >
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() =>
+                                                                handleDelete(rezervacija)
+                                                            }
+                                                        >
+                                                            Obrisati
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                            </tr>
+                                        );
+                                    })
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={8}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema rezervacija za zadane filtere.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

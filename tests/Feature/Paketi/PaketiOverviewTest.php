@@ -4,10 +4,12 @@ use App\Models\Arrangement;
 use App\Models\ArrangementPackage;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
+use Spatie\Permission\Models\Permission;
 
 beforeEach(function () {
     $user = User::factory()->create();
 
+    $user->givePermissionTo(Permission::findOrCreate('pregled paketa', 'web'));
     $this->actingAs($user);
 });
 

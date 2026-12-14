@@ -2,6 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { MoreHorizontal, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,6 +38,8 @@ type Props = {
         total: number;
     };
     filters: {
+        sort_by?: string;
+        sort_direction?: string;
         pretraga?: string;
     };
     status?: string;
@@ -58,6 +61,7 @@ export default function ClientsIndex({ klijenti: clients, filters, status }: Pro
         router.get(
             '/klijenti',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
             },
             {
@@ -79,6 +83,7 @@ export default function ClientsIndex({ klijenti: clients, filters, status }: Pro
         router.get(
             '/klijenti',
             {
+                sort_by: filters.sort_by,                sort_direction: filters.sort_direction,
                 pretraga: searchValue.trim() || undefined,
                 page,
             },
@@ -132,107 +137,118 @@ export default function ClientsIndex({ klijenti: clients, filters, status }: Pro
                     </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
-                    <table className="w-full text-sm">
-                        <thead className="bg-muted/40 text-left">
-                            <tr>
-                                <th className="px-4 py-3 font-medium">Klijent</th>
-                                <th className="px-4 py-3 font-medium">Broj dokumenta</th>
-                                <th className="px-4 py-3 font-medium">Datum rođenja</th>
-                                <th className="px-4 py-3 font-medium">Kontakt</th>
-                                <th className="px-4 py-3 font-medium">Grad</th>
-                                <th className="px-4 py-3 font-medium">Adresa</th>
-                                <th className="px-4 py-3 text-right font-medium">Akcije</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {clients.data.length > 0 ? (
-                                clients.data.map((client) => (
-                                    <tr
-                                        key={client.id}
-                                        className="border-t border-sidebar-border/70"
-                                    >
-                                        <td className="px-4 py-3">
-                                            <div className="flex items-center gap-3">
-                                                {client.fotografija_url ? (
-                                                    <img
-                                                        src={client.fotografija_url}
-                                                        alt={`${client.ime} ${client.prezime}`}
-                                                        className="size-10 rounded-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <div className="flex size-10 items-center justify-center rounded-full bg-muted text-xs font-semibold">
-                                                        {`${client.ime[0] ?? ''}${
-                                                            client.prezime[0] ?? ''
-                                                        }`}
-                                                    </div>
-                                                )}
+                <div className="space-y-2">
+                    <ListSort
+                        columns={{
+                            ime: 'Ime',
+                            prezime: 'Prezime',
+                            city: 'Grad',
+                            email: 'Email',
+                        }}
+                    />
 
-                                                <div>
-                                                    <div className="font-medium">
-                                                        <Link
-                                                            href={`/klijent/${client.id}`}
-                                                            className="hover:underline"
-                                                        >
-                                                            {client.ime} {client.prezime}
-                                                        </Link>
-                                                    </div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {client.email ?? 'Bez email-a'}
+                    <div className="overflow-hidden rounded-xl border border-sidebar-border/70">
+                        <table className="w-full text-sm">
+                            <thead className="bg-muted/40 text-left">
+                                <tr>
+                                    <th className="px-4 py-3 font-medium">Klijent</th>
+                                    <th className="px-4 py-3 font-medium">Broj dokumenta</th>
+                                    <th className="px-4 py-3 font-medium">Datum rođenja</th>
+                                    <th className="px-4 py-3 font-medium">Kontakt</th>
+                                    <th className="px-4 py-3 font-medium">Grad</th>
+                                    <th className="px-4 py-3 font-medium">Adresa</th>
+                                    <th className="px-4 py-3 text-right font-medium">Akcije</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {clients.data.length > 0 ? (
+                                    clients.data.map((client) => (
+                                        <tr
+                                            key={client.id}
+                                            className="border-t border-sidebar-border/70"
+                                        >
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center gap-3">
+                                                    {client.fotografija_url ? (
+                                                        <img
+                                                            src={client.fotografija_url}
+                                                            alt={`${client.ime} ${client.prezime}`}
+                                                            className="size-10 rounded-full object-cover"
+                                                        />
+                                                    ) : (
+                                                        <div className="flex size-10 items-center justify-center rounded-full bg-muted text-xs font-semibold">
+                                                            {`${client.ime[0] ?? ''}${
+                                                                client.prezime[0] ?? ''
+                                                            }`}
+                                                        </div>
+                                                    )}
+
+                                                    <div>
+                                                        <div className="font-medium">
+                                                            <Link
+                                                                href={`/klijent/${client.id}`}
+                                                                className="hover:underline"
+                                                            >
+                                                                {client.ime} {client.prezime}
+                                                            </Link>
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {client.email ?? 'Bez email-a'}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                            </div>
-                                        </td>
-                                        <td className="px-4 py-3">{client.broj_dokumenta || '-'}</td>
-                                        <td className="px-4 py-3">
-                                            {formatDateDisplay(client.datum_rodjenja)}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {client.broj_telefona}
-                                        </td>
-                                        <td className="px-4 py-3">{client.city || '-'}</td>
-                                        <td className="px-4 py-3">{client.adresa}</td>
-                                        <td className="px-4 py-3 text-right">
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        aria-label="Akcije klijenta"
-                                                    >
-                                                        <MoreHorizontal className="size-4" />
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end">
-                                                    <DropdownMenuItem asChild>
-                                                        <Link href={`/klijenti/${client.id}/uredi`}>
-                                                            Uredite
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem
-                                                        variant="destructive"
-                                                        onClick={() => handleDelete(client)}
-                                                    >
-                                                        Obrišite
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
+                                            </td>
+                                            <td className="px-4 py-3">{client.broj_dokumenta || '-'}</td>
+                                            <td className="px-4 py-3">
+                                                {formatDateDisplay(client.datum_rodjenja)}
+                                            </td>
+                                            <td className="px-4 py-3">
+                                                {client.broj_telefona}
+                                            </td>
+                                            <td className="px-4 py-3">{client.city || '-'}</td>
+                                            <td className="px-4 py-3">{client.adresa}</td>
+                                            <td className="px-4 py-3 text-right">
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger asChild>
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label="Akcije klijenta"
+                                                        >
+                                                            <MoreHorizontal className="size-4" />
+                                                        </Button>
+                                                    </DropdownMenuTrigger>
+                                                    <DropdownMenuContent align="end">
+                                                        <DropdownMenuItem asChild>
+                                                            <Link href={`/klijenti/${client.id}/uredi`}>
+                                                                Uredite
+                                                            </Link>
+                                                        </DropdownMenuItem>
+                                                        <DropdownMenuSeparator />
+                                                        <DropdownMenuItem
+                                                            variant="destructive"
+                                                            onClick={() => handleDelete(client)}
+                                                        >
+                                                            Obrišite
+                                                        </DropdownMenuItem>
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td
+                                            colSpan={7}
+                                            className="px-4 py-6 text-center text-muted-foreground"
+                                        >
+                                            Nema klijenata za prikaz.
                                         </td>
                                     </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td
-                                        colSpan={7}
-                                        className="px-4 py-6 text-center text-muted-foreground"
-                                    >
-                                        Nema klijenata za prikaz.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
                 <PaginationControls

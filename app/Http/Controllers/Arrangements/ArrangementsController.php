@@ -10,6 +10,7 @@ use App\Models\ArrangementImage;
 use App\Models\ArrangementPackage;
 use App\Models\ArrangementWebsiteContent;
 use App\Models\Supplier;
+use App\Support\ListSorting;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class ArrangementsController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['sifra', 'naziv_putovanja', 'destinacija', 'datum_polaska', 'datum_povratka', 'is_active']);
         $datumOd = trim((string) $request->string('datum_od'));
         $datumDo = trim((string) $request->string('datum_do'));
 
@@ -49,7 +51,7 @@ class ArrangementsController extends Controller
             ->when($datumDo !== '', function ($query) use ($datumDo) {
                 $query->whereDate('datum_povratka', '<=', $datumDo);
             })
-            ->orderBy('datum_polaska')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->paginate(15, [
                 'id',
                 'sifra',
@@ -66,6 +68,7 @@ class ArrangementsController extends Controller
         return Inertia::render('arrangements/index', [
             'aranzmani' => $aranzmani,
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
                 'datum_od' => $datumOd,
                 'datum_do' => $datumDo,

@@ -3,10 +3,13 @@
 use App\Models\Arrangement;
 use App\Models\ArrangementPackage;
 use App\Models\User;
+use Database\Seeders\RolesSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->seed(RolesSeeder::class);
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $this->actingAs($user);
 });
@@ -58,6 +61,7 @@ test('new paket can be created for aranzman', function () {
         'naziv' => 'Sa doručkom',
         'opis' => 'Uključuje doručak svaki dan',
         'cijena' => '299.90',
+        'smjestaj_trosak' => 0, 'transport_trosak' => 0, 'fakultativne_stvari_trosak' => 0, 'ostalo_trosak' => 0,
         'is_active' => '1',
     ]);
 
@@ -102,6 +106,7 @@ test('paket can be updated for aranzman', function () {
         'naziv' => 'Sa doručkom',
         'opis' => 'Ažuriran paket',
         'cijena' => '349.00',
+        'smjestaj_trosak' => 0, 'transport_trosak' => 0, 'fakultativne_stvari_trosak' => 0, 'ostalo_trosak' => 0,
         'is_active' => '0',
     ]);
 

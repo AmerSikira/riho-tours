@@ -7,6 +7,7 @@ use App\Models\ArrangementPackage;
 use App\Models\Client;
 use App\Models\Reservation;
 use App\Models\WebReservation;
+use App\Support\ListSorting;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ class WebReservationsController extends Controller
     public function index(Request $request): Response
     {
         $search = trim((string) $request->string('pretraga'));
+        $sorting = new ListSorting($request, ['ime', 'prezime', 'email', 'broj_putnika', 'status']);
 
         $webReservations = WebReservation::query()
             ->with([
@@ -38,7 +40,7 @@ class WebReservationsController extends Controller
                         ->orWhere('source_domain', 'like', "%{$search}%");
                 });
             })
-            ->latest('created_at')
+            ->tap(fn ($query) => $sorting->apply($query))
             ->paginate(20)
             ->withQueryString();
 
@@ -167,6 +169,7 @@ class WebReservationsController extends Controller
         return Inertia::render('web-reservations/index', [
             'web_reservations' => $webReservations,
             'filters' => [
+                ...$sorting->filters(),
                 'pretraga' => $search,
             ],
             'analytics' => [

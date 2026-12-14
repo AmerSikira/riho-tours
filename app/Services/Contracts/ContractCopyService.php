@@ -5,7 +5,9 @@ namespace App\Services\Contracts;
 use App\Models\ContractTemplate;
 use App\Models\Reservation;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class ContractCopyService
@@ -23,35 +25,37 @@ class ContractCopyService
     {
         $this->cleanupExpired();
 
-        $reservation->refresh();
-        $this->ensureAccessSignatureHash($reservation);
+        return $this->withReservationLock($reservation, function () use ($reservation, $template): ContractShareResult {
+            $reservation->refresh();
+            $this->ensureAccessSignatureHash($reservation);
 
-        $expiresAt = Carbon::now()->addDays($this->publicAccessDays());
-        $path = $this->stablePath($reservation);
-        $hasReusableCopy = $this->hasReusableCopy($reservation, $path);
+            $expiresAt = Carbon::now()->addDays($this->publicAccessDays());
+            $path = $this->stablePath($reservation);
+            $previousPath = $reservation->contract_pdf_path;
+            $hasReusableCopy = $this->hasReusableCopy($reservation, $path);
+            $persist = function () use ($reservation, $path, $expiresAt): void {
+                $reservation->forceFill([
+                    'contract_pdf_path' => $path,
+                    'contract_expires_at' => $expiresAt,
+                ])->save();
+            };
 
-        if (! $hasReusableCopy) {
-            $this->storeCurrentCopy($reservation, $template, $path);
-        }
-
-        try {
-            $reservation->forceFill([
-                'contract_pdf_path' => $path,
-                'contract_expires_at' => $expiresAt,
-            ])->save();
-        } catch (\Throwable $exception) {
-            if (! $hasReusableCopy) {
-                $this->deleteCopy($path);
+            if ($hasReusableCopy) {
+                DB::transaction($persist);
+            } else {
+                $this->storeCurrentCopy($reservation, $template, $path, $persist);
             }
 
-            throw $exception;
-        }
+            if ($previousPath && $previousPath !== $path) {
+                $this->deleteCopy($previousPath);
+            }
 
-        return new ContractShareResult(
-            path: $path,
-            signature: $reservation->contractAccessSignature(),
-            expiresAt: $expiresAt,
-        );
+            return new ContractShareResult(
+                path: $path,
+                signature: $reservation->contractAccessSignature(),
+                expiresAt: $expiresAt,
+            );
+        });
     }
 
     /**
@@ -59,12 +63,18 @@ class ContractCopyService
      */
     public function refreshStaleCopy(Reservation $reservation, ContractTemplate $template): void
     {
-        $path = $reservation->contract_pdf_path;
-        if (! $path || $this->hasCurrentCopyMetadata($path)) {
-            return;
-        }
+        $this->withReservationLock($reservation, function () use ($reservation, $template): void {
+            $reservation->refresh();
+            $path = $reservation->contract_pdf_path;
+            if (! $path || $reservation->contract_expires_at === null
+                || Carbon::now()->greaterThanOrEqualTo($reservation->contract_expires_at)
+                || ! Storage::disk('local')->exists($path)
+                || $this->hasCurrentCopyMetadata($path)) {
+                return;
+            }
 
-        $this->storeCurrentCopy($reservation, $template, $path);
+            $this->storeCurrentCopy($reservation, $template, $path);
+        });
     }
 
     /**
@@ -77,16 +87,27 @@ class ContractCopyService
             ->where('contract_expires_at', '<=', Carbon::now())
             ->get(['id', 'contract_pdf_path', 'contract_expires_at']);
 
+        $deleted = 0;
         foreach ($expiredReservations as $reservation) {
-            $this->deleteCopy($reservation->contract_pdf_path);
+            $deleted += $this->withReservationLock($reservation, function () use ($reservation): int {
+                // A share may have renewed this copy since the initial scan.
+                $reservation->refresh();
+                if ($reservation->contract_expires_at === null
+                    || Carbon::now()->lessThan($reservation->contract_expires_at)) {
+                    return 0;
+                }
 
-            $reservation->forceFill([
-                'contract_pdf_path' => null,
-                'contract_expires_at' => null,
-            ])->saveQuietly();
+                $this->deleteCopy($reservation->contract_pdf_path);
+                $reservation->forceFill([
+                    'contract_pdf_path' => null,
+                    'contract_expires_at' => null,
+                ])->saveQuietly();
+
+                return 1;
+            });
         }
 
-        return $expiredReservations->count();
+        return $deleted;
     }
 
     /**
@@ -94,12 +115,15 @@ class ContractCopyService
      */
     public function invalidate(Reservation $reservation): void
     {
-        $this->deleteCopy($reservation->contract_pdf_path);
+        $this->withReservationLock($reservation, function () use ($reservation): void {
+            $reservation->refresh();
+            $this->deleteCopy($reservation->contract_pdf_path);
 
-        $reservation->forceFill([
-            'contract_pdf_path' => null,
-            'contract_expires_at' => null,
-        ])->saveQuietly();
+            $reservation->forceFill([
+                'contract_pdf_path' => null,
+                'contract_expires_at' => null,
+            ])->saveQuietly();
+        });
     }
 
     /**
@@ -116,7 +140,7 @@ class ContractCopyService
             return false;
         }
 
-        if ($reservation->contract_expires_at === null || Carbon::now()->greaterThan($reservation->contract_expires_at)) {
+        if ($reservation->contract_expires_at === null || Carbon::now()->greaterThanOrEqualTo($reservation->contract_expires_at)) {
             return false;
         }
 
@@ -140,29 +164,46 @@ class ContractCopyService
     private function hasReusableCopy(Reservation $reservation, string $path): bool
     {
         return $reservation->contract_expires_at !== null
-            && ! Carbon::now()->greaterThan($reservation->contract_expires_at)
+            && Carbon::now()->lessThan($reservation->contract_expires_at)
             && $reservation->contract_pdf_path === $path
             && Storage::disk('local')->exists($path)
             && $this->hasCurrentCopyMetadata($path);
     }
 
-    private function storeCurrentCopy(Reservation $reservation, ContractTemplate $template, string $path): void
+    private function storeCurrentCopy(Reservation $reservation, ContractTemplate $template, string $path, ?callable $beforePublish = null): void
     {
         $document = $this->generationService->generate($reservation, $template);
         if (! $document->hasPdfContent()) {
             throw new RuntimeException('Contract PDF content could not be generated.');
         }
 
-        if ($reservation->contract_pdf_path && $reservation->contract_pdf_path !== $path) {
-            $this->deleteCopy($reservation->contract_pdf_path);
-        }
-
         $disk = Storage::disk('local');
-        if (! $disk->put($path, (string) $document->pdfContent)) {
-            throw new RuntimeException('Contract PDF could not be stored.');
-        }
+        $temporaryPath = $path.'.'.Str::uuid().'.tmp';
+        $temporaryMetadataPath = $this->metadataPath($temporaryPath);
 
-        $this->writeCopyMetadata($path);
+        try {
+            if (! $disk->put($temporaryPath, (string) $document->pdfContent)
+                || $disk->size($temporaryPath) !== strlen((string) $document->pdfContent)) {
+                throw new RuntimeException('Contract PDF could not be stored completely.');
+            }
+
+            $this->writeCopyMetadata($temporaryPath);
+
+            // Keep slow rendering outside the transaction so other reservations can be shared.
+            DB::transaction(function () use ($disk, $temporaryPath, $temporaryMetadataPath, $path, $beforePublish): void {
+                if ($beforePublish !== null) {
+                    $beforePublish();
+                }
+
+                // Persist first, then atomically publish complete bytes to concurrent readers.
+                if (! $disk->move($temporaryPath, $path)
+                    || ! $disk->move($temporaryMetadataPath, $this->metadataPath($path))) {
+                    throw new RuntimeException('Contract PDF could not be published.');
+                }
+            });
+        } finally {
+            $disk->delete([$temporaryPath, $temporaryMetadataPath]);
+        }
     }
 
     private function hasCurrentCopyMetadata(string $path): bool
@@ -186,7 +227,9 @@ class ContractCopyService
             'generated_at' => Carbon::now()->toIso8601String(),
         ], JSON_THROW_ON_ERROR);
 
-        if (! Storage::disk('local')->put($this->metadataPath($path), $metadata)) {
+        $disk = Storage::disk('local');
+        if (! $disk->put($this->metadataPath($path), $metadata)
+            || $disk->size($this->metadataPath($path)) !== strlen($metadata)) {
             throw new RuntimeException('Contract PDF metadata could not be stored.');
         }
     }
@@ -219,5 +262,31 @@ class ContractCopyService
                 $reservation->contractAccessSignature()
             ),
         ])->saveQuietly();
+    }
+
+    /**
+     * Serialize copy mutations on the same local filesystem that holds the PDF.
+     * OS locks are released when a worker exits and cannot expire during a slow render.
+     */
+    private function withReservationLock(Reservation $reservation, callable $callback): mixed
+    {
+        $disk = Storage::disk('local');
+        $directory = dirname($this->stablePath($reservation));
+        $disk->makeDirectory($directory);
+        $handle = @fopen($disk->path($directory.'/.lock'), 'c');
+        if ($handle === false) {
+            throw new RuntimeException('Contract copy lock could not be opened.');
+        }
+
+        try {
+            if (! flock($handle, LOCK_EX)) {
+                throw new RuntimeException('Contract copy lock could not be acquired.');
+            }
+
+            return $callback();
+        } finally {
+            flock($handle, LOCK_UN);
+            fclose($handle);
+        }
     }
 }

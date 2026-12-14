@@ -17,6 +17,7 @@ import {
     InvoicePdfDocument,
     openPdfPreview,
 } from '@/lib/pdf-documents';
+import { openPreparedShareWindow } from '@/lib/share-window';
 import { formatDateDisplay } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
 
@@ -985,18 +986,9 @@ export default function EditReservation({
         }
     };
     const openSharedContractPdfLink = async () => {
-        const previewWindow = window.open('', '_blank');
-
-        if (!previewWindow) {
-            return;
-        }
-
-        previewWindow.opener = null;
-
         try {
-            previewWindow.location.href = await prepareContractShare();
+            await openPreparedShareWindow(prepareContractShare);
         } catch (error) {
-            previewWindow.close();
             window.alert(
                 error instanceof Error
                     ? error.message
@@ -1047,14 +1039,12 @@ export default function EditReservation({
         }
 
         try {
-            const shareUrl = await prepareContractShare();
-            const contractShareText = buildContractShareText(shareUrl);
+            await openPreparedShareWindow(async () => {
+                const shareUrl = await prepareContractShare();
+                const contractShareText = buildContractShareText(shareUrl);
 
-            window.open(
-                `https://wa.me/${encodeURIComponent(whatsappPhone)}?text=${encodeURIComponent(contractShareText)}`,
-                '_blank',
-                'noopener,noreferrer',
-            );
+                return `https://wa.me/${encodeURIComponent(whatsappPhone)}?text=${encodeURIComponent(contractShareText)}`;
+            });
         } catch (error) {
             window.alert(
                 error instanceof Error

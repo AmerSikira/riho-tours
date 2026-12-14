@@ -220,24 +220,41 @@ class ContractsController extends Controller
         Reservation $rezervacija,
         ContractCopyService $contractCopyService
     ): HttpResponse {
-        $signature = (string) $request->query('signature', '');
+        $signature = $request->query('signature', '');
+        if (! is_string($signature)) {
+            abort(404);
+        }
         if (! $contractCopyService->canOpen($rezervacija, $signature)) {
             abort(404);
         }
 
         try {
-            $template = $this->resolveTemplate($rezervacija);
-            if ($template) {
-                $contractCopyService->refreshStaleCopy($rezervacija, $template);
-                $rezervacija->refresh();
-            }
-
             $path = $rezervacija->contract_pdf_path;
             if (! $path) {
                 abort(404);
             }
 
             $pdfContent = Storage::disk('local')->get($path);
+
+            // A render-revision refresh must not prevent access to an authorized, unexpired copy.
+            try {
+                $template = $this->resolveTemplate($rezervacija);
+                if ($template) {
+                    $contractCopyService->refreshStaleCopy($rezervacija, $template);
+                    $refreshedContent = Storage::disk('local')->get($path);
+                    if (! is_string($refreshedContent) || $refreshedContent === '') {
+                        throw new \RuntimeException('Refreshed contract PDF could not be read.');
+                    }
+
+                    $pdfContent = $refreshedContent;
+                }
+            } catch (\Throwable $exception) {
+                Log::warning('Failed to refresh public contract PDF; serving the existing copy.', [
+                    'reservation_id' => (string) $rezervacija->id,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
+
             $filename = $this->buildContractFilename($rezervacija->documentNumber(), (string) $rezervacija->id);
 
             return $this->rawContractPdfResponse($pdfContent, $filename, $request->boolean('download'));

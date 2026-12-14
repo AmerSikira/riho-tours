@@ -52,5 +52,14 @@ jobs:
       - name: Build Assets
         run: npm run build
 
+      - name: Contract Share Frontend Tests
+        run: npm run test:frontend
+
+      - name: Contract Share Browser Tests
+        run: npm run test:browser
+
+      - name: Concurrent Contract Share Stress Test
+        run: php tests/Stress/contract-sharing.php 8 100
+
       - name: Tests
         run: ./vendor/bin/pest

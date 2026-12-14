@@ -2,6 +2,7 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { ChevronDown, Images, Plus, Save, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import PaymentTermsFields from '@/components/arrangements/payment-terms-fields';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -31,6 +32,8 @@ type FormData = {
     plan_putovanja: string;
     datum_polaska: string;
     datum_povratka: string;
+    proforma_payment_days: string;
+    full_payment_days_before_departure: string;
     tip_prevoza: string;
     tip_smjestaja: string;
     napomena: string;
@@ -44,6 +47,7 @@ type FormData = {
 };
 
 type Props = {
+    paymentTermDays: number[];
     paketNazivSuggestions: string[];
     dobavljacOptions: Array<{
         id: string;
@@ -76,6 +80,7 @@ const emptyPackage = (): PackageFormData => ({
 });
 
 export default function CreateArrangement({
+    paymentTermDays,
     paketNazivSuggestions: packageNameSuggestions,
     dobavljacOptions,
 }: Props) {
@@ -87,6 +92,8 @@ export default function CreateArrangement({
         plan_putovanja: '',
         datum_polaska: '',
         datum_povratka: '',
+        proforma_payment_days: '',
+        full_payment_days_before_departure: '',
         tip_prevoza: '',
         tip_smjestaja: '',
         napomena: '',
@@ -431,6 +438,16 @@ export default function CreateArrangement({
                             </div>
                         )}
                     </div>
+
+                    <PaymentTermsFields
+                        options={paymentTermDays}
+                        proformaDays={data.proforma_payment_days}
+                        fullPaymentDays={data.full_payment_days_before_departure}
+                        onProformaChange={(value) => setData('proforma_payment_days', value)}
+                        onFullPaymentChange={(value) => setData('full_payment_days_before_departure', value)}
+                        proformaError={errors.proforma_payment_days}
+                        fullPaymentError={errors.full_payment_days_before_departure}
+                    />
 
                     <div className="grid gap-2">
                         <Label htmlFor="napomena">Napomena</Label>

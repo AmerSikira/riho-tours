@@ -80,6 +80,7 @@ class ArrangementsController extends Controller
     public function create(): Response
     {
         return Inertia::render('arrangements/create', [
+            'paymentTermDays' => Arrangement::PAYMENT_TERM_DAYS,
             'paketNazivSuggestions' => ArrangementPackage::query()
                 ->whereNotNull('naziv')
                 ->distinct()
@@ -207,6 +208,7 @@ class ArrangementsController extends Controller
         $websiteContents = ArrangementWebsiteContent::query()->get(['categories', 'tags']);
 
         return Inertia::render('arrangements/edit', [
+            'paymentTermDays' => Arrangement::PAYMENT_TERM_DAYS,
             'websiteContent' => $aranzman->websiteContent,
             'websiteCategories' => $websiteContents->pluck('categories')->flatten()->unique()->sort()->values(),
             'websiteTags' => $websiteContents->pluck('tags')->flatten()->unique()->sort()->values(),

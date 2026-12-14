@@ -41,7 +41,7 @@ A cash-desk view of received payments toward Reservations. It contains one Payme
 _Avoid_: Reservation export, reservation total report
 
 **Payment Entry**:
-A single received payment toward a Reservation, including who paid, when it was paid, what Arrangement it belongs to, the Reservation number, payment method, and paid amount. A fully paid Reservation has one Payment Entry, while installment payments may create several Payment Entries.
+A single received payment toward a Reservation, including who paid, when it was paid, what Arrangement it belongs to, the Reservation number, payment method, and paid amount. A Reservation settled as one complete payment has one Payment Entry, while installment payments may create several Payment Entries.
 _Avoid_: Reservation row, total reservation amount
 
 **Payment Kind**:
@@ -67,6 +67,24 @@ _Avoid_: Blagajna reporting date, reservation filter date
 **Deferred Reservation Payment**:
 A Reservation payment obligation that has not yet been received. It does not create a Payment Entry until money is actually received.
 _Avoid_: Paid deferred reservation, expected payment entry
+
+**Proforma Payment Term**:
+An optional Arrangement term specifying the number of calendar days allowed to pay a proforma, counted from its issue date. A proforma issued on 1 December with a seven-day term is due on 8 December; an unset term establishes no proforma deadline.
+
+**Overdue Proforma**:
+A proforma with an issue date whose Proforma Payment Term has elapsed and whose recorded installment payment amount does not cover its proforma amount. It becomes overdue on the day after its due date; a payment date alone, a partial payment, or a missing proforma amount does not establish settlement.
+
+**Fully Paid Reservation**:
+A Reservation explicitly marked Plaćeno, or a Reservation whose recorded installment payment amounts cover its total payable amount. Payment dates alone do not establish full payment.
+
+**Recorded Installment Payment**:
+A positive amount entered as payment toward a Reservation installment. A payment date without an actual payment amount is not evidence of a paid installment.
+
+**Full Payment Deadline**:
+The optional date by which a Reservation must be Fully Paid, determined by the Arrangement's selected number of calendar days before departure. A departure on 30 December with a seven-day requirement has a Full Payment Deadline of 23 December, and an unpaid Reservation requires attention starting on 23 December itself; an unset term establishes no full-payment deadline.
+
+**Payment Follow-up**:
+Attention required for a non-cancelled Reservation with an Overdue Proforma or an unmet Full Payment Deadline, using its Arrangement's current payment terms. Changing or clearing a term applies to existing Reservations; departure does not clear an outstanding payment obligation, while cancelled and Fully Paid Reservations are excluded.
 
 ## Example Dialogue
 
@@ -133,3 +151,15 @@ Domain expert: "No. They appear together in one Payer Label on the same Payment 
 Developer: "Does a Deferred Reservation Payment appear in Blagajna?"
 
 Domain expert: "Not until money is actually received."
+
+Developer: "A proforma for 500 KM was issued on 1 December with a seven-day term. Is it overdue on 8 December?"
+
+Domain expert: "No. It becomes overdue on 9 December. Recording a payment date and only 200 KM still leaves 300 KM unpaid."
+
+Developer: "What if the trip departs on 30 December and full payment is required seven days before departure?"
+
+Domain expert: "The Full Payment Deadline is 23 December, and Payment Follow-up starts that day if the Reservation is not Fully Paid."
+
+Developer: "Does departure clear Payment Follow-up?"
+
+Domain expert: "No. The outstanding obligation remains until paid or cancelled. If the Arrangement's term is cleared, that term no longer establishes a deadline."

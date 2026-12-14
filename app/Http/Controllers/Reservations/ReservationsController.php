@@ -12,6 +12,7 @@ use App\Models\Reservation;
 use App\Models\ReservationClient;
 use App\Models\Setting;
 use App\Services\Contracts\ContractCopyService;
+use App\Services\Payments\PaymentFollowUpService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +29,7 @@ class ReservationsController extends Controller
     /**
      * Display reservations with search filters.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, PaymentFollowUpService $payments): Response
     {
         $search = trim((string) $request->string('pretraga'));
         $aranzmanId = trim((string) $request->string('aranzman_id'));
@@ -41,7 +42,7 @@ class ReservationsController extends Controller
 
         $rezervacijeQuery = Reservation::query()
             ->with([
-                'arrangement:id,naziv_putovanja,sifra,destinacija,datum_polaska,datum_povratka',
+                'arrangement:id,naziv_putovanja,sifra,destinacija,datum_polaska,datum_povratka,proforma_payment_days,full_payment_days_before_departure',
                 'reservationClients.client:id,ime,prezime,email,broj_telefona',
                 'reservationClients.package:id,naziv,cijena',
                 'client:id,ime,prezime',
@@ -122,10 +123,10 @@ class ReservationsController extends Controller
             ->withQueryString();
 
         $rezervacije->setCollection(
-            $rezervacije->getCollection()->map(function (Reservation $rezervacija): array {
+            $rezervacije->getCollection()->map(function (Reservation $rezervacija) use ($payments): array {
                 $stavke = $rezervacija->reservationClients;
                 $firstStavka = $stavke->first();
-                $paymentStatus = $this->buildPaymentStatusMeta($rezervacija);
+                $paymentStatus = $this->buildPaymentStatusMeta($rezervacija, $payments);
 
                 return [
                     'id' => $rezervacija->id,
@@ -143,6 +144,7 @@ class ReservationsController extends Controller
                     'broj_putnika' => $rezervacija->broj_putnika,
                     'status' => $rezervacija->status,
                     'payment_status' => $paymentStatus,
+                    'payment_follow_up' => $payments->forReservation($rezervacija),
                     'klijenti' => $stavke->map(fn (ReservationClient $stavka) => [
                         'id' => $stavka->klijent_id,
                         'ime_prezime' => trim("{$stavka->client?->ime} {$stavka->client?->prezime}"),
@@ -830,13 +832,13 @@ class ReservationsController extends Controller
      *
      * @return array{label: string, tone: string}
      */
-    private function buildPaymentStatusMeta(Reservation $rezervacija): array
+    private function buildPaymentStatusMeta(Reservation $rezervacija, PaymentFollowUpService $payments): array
     {
         $placanje = $rezervacija->placanje ?? 'placeno';
 
-        if ($placanje === 'placeno') {
+        if ($payments->isFullyPaid($rezervacija)) {
             return [
-                'label' => 'Plaćeno',
+                'label' => $placanje === 'na_rate' ? 'Sve rate plaćene' : 'Plaćeno',
                 'tone' => 'success',
             ];
         }
@@ -849,14 +851,11 @@ class ReservationsController extends Controller
         }
 
         $totalInstallments = max((int) ($rezervacija->broj_rata ?? 0), 0);
-        $paidInstallments = $this->countPaidInstallments($rezervacija->rate);
+        $paidInstallments = $payments->paidInstallmentCount($rezervacija);
         $remainingInstallments = max($totalInstallments - $paidInstallments, 0);
 
-        if ($remainingInstallments <= 0 && $totalInstallments > 0) {
-            return [
-                'label' => 'Sve rate plaćene',
-                'tone' => 'success',
-            ];
+        if ($remainingInstallments <= 0) {
+            return ['label' => 'Preostalo za uplatu', 'tone' => 'warning'];
         }
 
         if ($remainingInstallments === 1) {
@@ -866,55 +865,10 @@ class ReservationsController extends Controller
             ];
         }
 
-        if ($remainingInstallments > 1) {
-            return [
-                'label' => sprintf('%d rate preostale', $remainingInstallments),
-                'tone' => 'warning',
-            ];
-        }
-
         return [
-            'label' => 'Plaćanje na rate',
-            'tone' => 'neutral',
+            'label' => sprintf('%d rate preostale', $remainingInstallments),
+            'tone' => 'warning',
         ];
-    }
-
-    /**
-     * Count paid installments from stored rate payload.
-     *
-     * Supports both new object format and legacy date-only values.
-     *
-     * @param  mixed  $rate
-     */
-    private function countPaidInstallments($rate): int
-    {
-        if (! is_array($rate)) {
-            return 0;
-        }
-
-        $paid = 0;
-
-        foreach ($rate as $item) {
-            if (is_array($item)) {
-                $amount = $item['iznos_uplate'] ?? null;
-                $date = $item['datum_uplate'] ?? null;
-
-                $hasPaidAmount = $amount !== null && $amount !== '' && (float) $amount > 0;
-                $hasDate = $date !== null && $date !== '';
-
-                if ($hasPaidAmount || $hasDate) {
-                    $paid++;
-                }
-
-                continue;
-            }
-
-            if (is_string($item) && trim($item) !== '') {
-                $paid++;
-            }
-        }
-
-        return $paid;
     }
 
     /**

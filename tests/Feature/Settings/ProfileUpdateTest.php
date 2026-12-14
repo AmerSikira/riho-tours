@@ -1,11 +1,17 @@
 <?php
 
 use App\Models\User;
+use Database\Seeders\RolesSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
+beforeEach(function () {
+    $this->seed(RolesSeeder::class);
+});
+
 test('profile page is displayed', function () {
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $response = $this
         ->actingAs($user)
@@ -16,6 +22,7 @@ test('profile page is displayed', function () {
 
 test('profile information can be updated', function () {
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $response = $this
         ->actingAs($user)
@@ -37,6 +44,7 @@ test('profile information can be updated', function () {
 
 test('email verification status is unchanged when the email address is unchanged', function () {
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $response = $this
         ->actingAs($user)
@@ -56,10 +64,11 @@ test('user can upload signature and stamp in profile', function () {
     Storage::fake('public');
 
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $response = $this
         ->actingAs($user)
-        ->patch(route('profile.update'), [
+        ->post(route('profile.update', ['_method' => 'PATCH']), [
             'name' => $user->name,
             'email' => $user->email,
             'potpis' => UploadedFile::fake()->image('potpis.png'),
@@ -81,6 +90,7 @@ test('user can upload signature and stamp in profile', function () {
 
 test('user can delete their account', function () {
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $response = $this
         ->actingAs($user)
@@ -100,6 +110,7 @@ test('user can delete their account', function () {
 
 test('correct password must be provided to delete account', function () {
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $response = $this
         ->actingAs($user)

@@ -1,15 +1,19 @@
 <?php
 
 use App\Models\Arrangement;
-use App\Models\ArrangementPackage;
 use App\Models\ArrangementImage;
+use App\Models\ArrangementPackage;
 use App\Models\User;
-use Inertia\Testing\AssertableInertia as Assert;
+use Database\Seeders\RolesSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
+    $this->seed(RolesSeeder::class);
+
     $user = User::factory()->create();
+    $user->assignRole('admin');
 
     $this->actingAs($user);
     Storage::fake('public');

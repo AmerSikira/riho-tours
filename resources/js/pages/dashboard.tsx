@@ -1,9 +1,13 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { ArrowRight, Map, ReceiptText, Rows3, UsersRound } from 'lucide-react';
+import PaymentFollowUpTable from '@/components/payment-follow-up-table';
+import type { PaymentFollowUpRow } from '@/components/payment-follow-up-table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
+import type { PaymentFollowUp } from '@/lib/payment-follow-up';
+import { paymentWarningClass, paymentWarningLabel } from '@/lib/payment-follow-up';
 import {
     reservationStatusBadgeClass,
     reservationStatusLabel,
@@ -24,6 +28,7 @@ type LatestRezervacija = {
     putnici: string;
     broj_putnika: number;
     status: string;
+    payment_follow_up: PaymentFollowUp;
     aranzman: {
         id: number | null;
         sifra: string | null;
@@ -43,6 +48,8 @@ type LatestArrangement = {
 
 type Props = {
     stats: StatCards;
+    overdue_proformas: PaymentFollowUpRow[];
+    full_payment_due: PaymentFollowUpRow[];
     latest_rezervacije: LatestRezervacija[];
     latest_aranzmani: LatestArrangement[];
 };
@@ -55,6 +62,8 @@ const breadcrumbs: BreadcrumbItem[] = [
 ];
 
 export default function Dashboard({
+    overdue_proformas,
+    full_payment_due,
     stats,
     latest_rezervacije,
     latest_aranzmani,
@@ -107,6 +116,11 @@ export default function Dashboard({
                 </section>
 
                 <div className="grid gap-4 xl:grid-cols-2">
+                    <PaymentFollowUpTable title="Predračuni u kašnjenju" tone="amber" rows={overdue_proformas} />
+                    <PaymentFollowUpTable title="Rok za punu uplatu" tone="red" rows={full_payment_due} />
+                </div>
+
+                <div className="grid gap-4 xl:grid-cols-2">
                     <section className="overflow-hidden rounded-xl border border-sidebar-border/70">
                         <header className="flex items-center justify-between border-b border-sidebar-border/70 px-4 py-3">
                             <h2 className="text-base font-semibold">Rezervacije</h2>
@@ -131,7 +145,7 @@ export default function Dashboard({
                                     latest_rezervacije.map((rezervacija) => (
                                         <tr
                                             key={rezervacija.id}
-                                            className="cursor-pointer border-t border-sidebar-border/70 transition-colors hover:bg-muted/40"
+                                            className={`cursor-pointer border-t border-sidebar-border/70 transition-colors ${paymentWarningClass(rezervacija.payment_follow_up.tone) || 'hover:bg-muted/40'}`}
                                             onClick={() => {
                                                 router.visit(
                                                     `/rezervacije/${rezervacija.id}/uredi`,
@@ -160,6 +174,7 @@ export default function Dashboard({
                                                         rezervacija.status,
                                                     )}
                                                 </Badge>
+                                                {rezervacija.payment_follow_up.tone && <div className="mt-1 text-xs font-semibold">{paymentWarningLabel(rezervacija.payment_follow_up.tone)}</div>}
                                             </td>
                                         </tr>
                                     ))

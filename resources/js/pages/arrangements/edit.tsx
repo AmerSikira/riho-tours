@@ -1,6 +1,7 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { HandCoins, Plus, ReceiptText, Save, Trash2, UsersRound, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
+import PaymentTermsFields from '@/components/arrangements/payment-terms-fields';
 import type { WebsiteContent } from '@/components/arrangements/website-content-editor';
 import WebsiteContentEditor from '@/components/arrangements/website-content-editor';
 import InputError from '@/components/input-error';
@@ -39,6 +40,8 @@ type Arrangement = {
     plan_putovanja?: string | null;
     datum_polaska: string;
     datum_povratka: string;
+    proforma_payment_days: number | null;
+    full_payment_days_before_departure: number | null;
     tip_prevoza: string;
     tip_smjestaja: string;
     napomena: string | null;
@@ -60,6 +63,7 @@ type Arrangement = {
 };
 
 type Props = {
+    paymentTermDays: number[];
     websiteContent: WebsiteContent | null;
     websiteCategories: string[];
     websiteTags: string[];
@@ -87,6 +91,8 @@ type FormData = {
     plan_putovanja: string;
     datum_polaska: string;
     datum_povratka: string;
+    proforma_payment_days: string;
+    full_payment_days_before_departure: string;
     tip_prevoza: string;
     tip_smjestaja: string;
     napomena: string;
@@ -119,6 +125,7 @@ const formatMoney = (value: number): string =>
     }).format(value);
 
 export default function EditArrangement({
+    paymentTermDays,
     aranzman,
     websiteContent,
     websiteCategories,
@@ -185,6 +192,8 @@ export default function EditArrangement({
         plan_putovanja: aranzman.plan_putovanja ?? '',
         datum_polaska: aranzman.datum_polaska,
         datum_povratka: aranzman.datum_povratka,
+        proforma_payment_days: aranzman.proforma_payment_days?.toString() ?? '',
+        full_payment_days_before_departure: aranzman.full_payment_days_before_departure?.toString() ?? '',
         tip_prevoza: aranzman.tip_prevoza,
         tip_smjestaja: aranzman.tip_smjestaja,
         napomena: aranzman.napomena ?? '',
@@ -555,6 +564,16 @@ export default function EditArrangement({
                             </div>
                         )}
                     </div>
+
+                    <PaymentTermsFields
+                        options={paymentTermDays}
+                        proformaDays={data.proforma_payment_days}
+                        fullPaymentDays={data.full_payment_days_before_departure}
+                        onProformaChange={(value) => setData('proforma_payment_days', value)}
+                        onFullPaymentChange={(value) => setData('full_payment_days_before_departure', value)}
+                        proformaError={errors.proforma_payment_days}
+                        fullPaymentError={errors.full_payment_days_before_departure}
+                    />
 
                     <div className="grid gap-2">
                         <Label htmlFor="napomena">Napomena</Label>

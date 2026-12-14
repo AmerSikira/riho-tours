@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Aranzmani;
 
+use App\Models\Arrangement;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreAranzmanRequest extends FormRequest
 {
@@ -27,6 +29,8 @@ class StoreAranzmanRequest extends FormRequest
             'naziv_putovanja' => ['required', 'string', 'max:255'],
             'opis_putovanja' => ['nullable', 'string'],
             'plan_putovanja' => ['nullable', 'string'],
+            'proforma_payment_days' => ['nullable', 'integer', Rule::in(Arrangement::PAYMENT_TERM_DAYS)],
+            'full_payment_days_before_departure' => ['nullable', 'integer', Rule::in(Arrangement::PAYMENT_TERM_DAYS)],
             'datum_polaska' => ['required', 'date'],
             'datum_povratka' => ['required', 'date', 'after_or_equal:datum_polaska'],
             'tip_prevoza' => ['nullable', 'string', 'max:100'],
@@ -60,6 +64,8 @@ class StoreAranzmanRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'proforma_payment_days.in' => 'Odaberite ponuđeni rok plaćanja predračuna.',
+            'full_payment_days_before_departure.in' => 'Odaberite ponuđeni rok pune uplate prije polaska.',
             'sifra.required' => 'Šifra aranžmana je obavezna.',
             'sifra.unique' => 'Aranžman sa ovom šifrom već postoji.',
             'destinacija.required' => 'Destinacija je obavezna.',

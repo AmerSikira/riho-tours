@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import type { PaymentFollowUp } from '@/lib/payment-follow-up';
+import { paymentWarningClass, paymentWarningLabel } from '@/lib/payment-follow-up';
 import {
     reservationStatusBadgeClass,
     reservationStatusLabel,
@@ -30,6 +32,7 @@ type Rezervacija = {
     telefon: string | null;
     broj_putnika: number;
     status: string;
+    payment_follow_up: PaymentFollowUp;
     payment_status: {
         label: string;
         tone: 'success' | 'warning' | 'neutral';
@@ -485,7 +488,9 @@ export default function ReservationsIndex({ rezervacije, filters, selected_aranz
                                         <tr
                                             key={rezervacija.id}
                                             className={`border-t border-sidebar-border/70 ${
-                                                tripStartedOrPassed
+                                                rezervacija.payment_follow_up.tone
+                                                    ? paymentWarningClass(rezervacija.payment_follow_up.tone)
+                                                    : tripStartedOrPassed
                                                     ? 'bg-muted/30 text-muted-foreground'
                                                     : ''
                                             }`}
@@ -539,6 +544,11 @@ export default function ReservationsIndex({ rezervacije, filters, selected_aranz
                                             >
                                                 {rezervacija.payment_status.label}
                                             </Badge>
+                                            {rezervacija.payment_follow_up.tone && (
+                                                <div className="mt-1 text-xs font-semibold">
+                                                    {paymentWarningLabel(rezervacija.payment_follow_up.tone)}
+                                                </div>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 text-right">
                                             <DropdownMenu>

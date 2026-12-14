@@ -114,7 +114,6 @@ export default function Profile({
                         {...ProfileController.update.form()}
                         options={{
                             preserveScroll: true,
-                            forceFormData: true,
                         }}
                         encType="multipart/form-data"
                         className="space-y-6"

@@ -15,6 +15,8 @@ class Arrangement extends Model
 {
     use Auditable, HasFactory, HasUuids, SoftDeletes;
 
+    public const PAYMENT_TERM_DAYS = [1, 2, 3, 4, 5, 6, 7, 10, 14, 21, 25, 30];
+
     /**
      * The database table used by the model.
      *
@@ -35,6 +37,8 @@ class Arrangement extends Model
         'plan_putovanja',
         'datum_polaska',
         'datum_povratka',
+        'proforma_payment_days',
+        'full_payment_days_before_departure',
         'trajanje_dana',
         'tip_prevoza',
         'tip_smjestaja',
@@ -56,6 +60,8 @@ class Arrangement extends Model
         return [
             'datum_polaska' => 'date',
             'datum_povratka' => 'date',
+            'proforma_payment_days' => 'integer',
+            'full_payment_days_before_departure' => 'integer',
             'is_active' => 'boolean',
             'subagentski_aranzman' => 'boolean',
         ];

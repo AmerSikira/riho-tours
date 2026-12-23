@@ -1,6 +1,8 @@
 import { Document, Font, Image, Page, StyleSheet, Text, View, pdf } from '@react-pdf/renderer';
 import type { ReactElement } from 'react';
 import Html from 'react-pdf-html';
+import { formatDateDisplay } from './dates';
+import { paymentDeadlines } from './payment-deadlines';
 
 const PAGE_WIDTH_PT = 595.28; // A4 width in points
 const PAGE_HORIZONTAL_PADDING_PT = 30 * 2; // left + right
@@ -31,6 +33,8 @@ type CompanyData = {
 };
 
 type ArrangementData = {
+    proforma_payment_days?: number | null;
+    full_payment_days_before_departure?: number | null;
     sifra: string;
     naziv_putovanja: string;
     destinacija: string;
@@ -60,6 +64,7 @@ type Totals = {
 };
 
 type InvoicePayload = {
+    isProforma?: boolean;
     title: string;
     number: string;
     date: string;
@@ -205,6 +210,7 @@ const Footer = ({
 );
 
 export const InvoicePdfDocument = ({ payload }: { payload: InvoicePayload }) => {
+    const deadlines = payload.isProforma ? paymentDeadlines(payload.date, payload.arrangement) : null;
     const signature = resolveImageSource(payload.company.potpis_url);
     const stamp = resolveImageSource(payload.company.pecat_url);
 
@@ -213,14 +219,16 @@ export const InvoicePdfDocument = ({ payload }: { payload: InvoicePayload }) => 
             <Page size="A4" style={styles.page}>
                 <Header company={payload.company} documentHeading={payload.title} />
                 <Text style={styles.title}>{payload.title}</Text>
-                <Text style={styles.muted}>Datum: {payload.date}</Text>
+                <Text style={styles.muted}>Datum: {formatDateDisplay(payload.date)}</Text>
                 <Text style={styles.muted}>Broj: {payload.number}</Text>
+                {deadlines?.dueDate && <Text>Rok uplate tekućeg predračuna: {deadlines.dueDate}</Text>}
+                {deadlines?.fullPaymentDueDate && <Text>Kompletno plaćanje mora biti završeno do: {deadlines.fullPaymentDueDate}</Text>}
 
                 <View style={[styles.section, styles.row, { gap: 10 }]}>
                     <View style={{ width: '57%' }}>
                         <Text>Aranžman: {payload.arrangement.sifra} - {payload.arrangement.naziv_putovanja}</Text>
                         <Text>Destinacija: {payload.arrangement.destinacija}</Text>
-                        <Text>Termin: {payload.arrangement.datum_polaska ?? '-'} - {payload.arrangement.datum_povratka ?? '-'}</Text>
+                        <Text>Termin: {formatDateDisplay(payload.arrangement.datum_polaska)} - {formatDateDisplay(payload.arrangement.datum_povratka)}</Text>
                         <Text>Status: {payload.reservationStatus}</Text>
                         {payload.fiscalInvoiceNumber ? <Text>Broj fiskalnog računa: {payload.fiscalInvoiceNumber}</Text> : null}
                         <Text>Napomena: {payload.note || '-'}</Text>
@@ -292,13 +300,13 @@ export const ContractPdfDocument = ({ payload }: { payload: ContractPayload }) =
             <Page size="A4" style={styles.page}>
                 <Header company={payload.company} documentHeading="Ugovor" />
                 <Text style={styles.title}>Ugovor</Text>
-                <Text style={styles.muted}>Datum: {payload.date}</Text>
+                <Text style={styles.muted}>Datum: {formatDateDisplay(payload.date)}</Text>
                 <Text style={styles.muted}>Broj: {payload.number}</Text>
 
                 <View style={styles.section}>
                     <Text>Aranžman: {payload.arrangement.sifra} - {payload.arrangement.naziv_putovanja}</Text>
                     <Text>Destinacija: {payload.arrangement.destinacija}</Text>
-                    <Text>Termin: {payload.arrangement.datum_polaska ?? '-'} - {payload.arrangement.datum_povratka ?? '-'}</Text>
+                    <Text>Termin: {formatDateDisplay(payload.arrangement.datum_polaska)} - {formatDateDisplay(payload.arrangement.datum_povratka)}</Text>
                     <Text>Status rezervacije: {payload.reservationStatus}</Text>
                     <Text>Ukupan iznos: {money(payload.totalAmount)}</Text>
                     <Text>Napomena: {payload.note || '-'}</Text>

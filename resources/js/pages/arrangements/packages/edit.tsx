@@ -161,7 +161,6 @@ export default function EditArrangementPackage({ aranzman: arrangement, paket: p
                                 id="commission_percent"
                                 type="number"
                                 min={0}
-                                max={100}
                                 step="0.01"
                                 value={data.commission_percent}
                                 onChange={(event) =>

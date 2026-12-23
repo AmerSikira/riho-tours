@@ -231,7 +231,7 @@ export default function WebReservationsIndex({ web_reservations, filters, analyt
                             <div
                                 key={item.date}
                                 className="flex-1 rounded-sm bg-primary/25"
-                                title={`${item.date}: ${item.total}`}
+                                title={`${formatDateDisplay(item.date)}: ${item.total}`}
                                 style={{ height: `${Math.max((item.total / trendMax) * 100, item.total > 0 ? 6 : 0)}%` }}
                             />
                         ))}

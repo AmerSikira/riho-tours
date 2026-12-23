@@ -1,5 +1,12 @@
 # Progress
 
+## 2026-12-22 — Payment deadlines on proformas
+- Traced arrangement payment terms, installment issue dates, dashboard overdue warnings, and the shared financial PDF generation path before implementation.
+- Added Bosnian `Rok uplate` and `Rok pune uplate` next to proforma document metadata, using `DD.MM.YYYY` and existing arrangement terms. Covers standard and installment proformas, internal previews, signed public links, and downloads.
+- Shared deadline calculations with `PaymentFollowUpService` so PDFs and overdue warnings use the same calendar-date rules. Document issue dates now use the agency's Europe/Sarajevo timezone.
+- Preserved optional `Bez roka` settings and existing issue-date behavior: standard proformas use the rendering date; installments use their saved proforma date with existing payment-date/today fallbacks. No new issue-date persistence or default payment terms were introduced.
+- Added regression coverage for document types, internal/public access, downloads, separately optional terms, timezone boundaries, and legacy installment dates. Validation: 26 payment tests (159 assertions), 27 contract-sharing tests (17,382 assertions), PHP formatting, and whitespace checks passed. Changes remain local and undeployed.
+
 ## 2026-12-14
 - Expanded contract reliability verification with deterministic fault injection, 1,000 sequential sends/2,000 guest reads, 1,000 seeded lifecycle operations, real primary/fallback rendering, real Chromium popup tests, and 32-process stress testing. See `docs/testing/contract-sharing.md` for commands, results, and scope.
 - Reproduced and fixed cleanup/renewal races, partial-file publication, loss of existing copies after database failures, exact-expiration inconsistency, and loss of a loaded PDF after a failed refresh read. Serialized local copy mutations with OS locks and kept rendering outside short publication transactions.
@@ -47,3 +54,19 @@
 - Validation: 65 targeted feature tests passed (1131 assertions); production build, TypeScript checking, targeted ESLint, PHP formatting, and git diff whitespace checks passed. Changes are local and have not been deployed.
 
 - Follow-up: moved sorting controls to the right directly above each table, with a compact gap; reservation selection actions and notices now appear above the sorting/table group. TypeScript and targeted ESLint checks passed.
+
+## 2026-12-23 — Proforma payment deadline diagnosis
+- Reviewed existing uncommitted server PDF deadline changes and completed the separate browser PDF preview path for reservation creation and editing, including installment proformas. Both paths display configured deadlines in DD.MM.YYYY format.
+- Added arrangement payment terms to form options and calendar-date helpers that use Europe/Sarajevo for today's issue date and timezone-independent deadline arithmetic.
+- Confirmed local arrangements have no payment terms configured, intentionally disabling overdue warnings. Existing business data was not changed. Added a regression proving that enabling terms immediately includes existing past-dated installments in dashboard lists and marks the reservation red when full payment is due.
+- Validation: 39 targeted PHP tests passed (383 assertions), 8 frontend tests passed, and TypeScript checking passed. Changes remain local.
+- Follow-up clarification: the reported reservation exists locally with an unpaid 250 KM installment dated December 9. Its linked arrangement has null terms in this database; applying a three-day term in memory produces an amber warning with a December 12 deadline. The discrepancy with the user's saved three-day setting remains unresolved. The calculation already uses the installment proforma date, not reservation creation time. Added endpoint-to-document regression coverage for a three-day term and a ten-day-old invoice on both new and old reservations, including recalculation after changing only the invoice date.
+- Arrangement save follow-up: reproduced rejected saves when the form submits commission_percent above 100, including the hidden field initialized from accommodation costs on ordinary arrangements. Removed the upper bound from all four request validators and all four create/edit inputs. Negative profit remains invalid. Changed arrangement editing to POST with a PATCH method override for PHP multipart parsing. Added regressions for payment terms being saved, reloaded, changed, and cleared with package values above 100 and image uploads, plus standalone subagent package creation/editing and negative-value rejection.
+- Validation for the arrangement fixes: 45 feature tests passed (515 assertions); TypeScript, targeted ESLint, and targeted PHP formatting checks passed.
+
+## 2026-12-23 — Platform date format and proforma labels
+- Updated both PDF implementations to use the requested proforma deadline labels. Browser-generated invoices and contracts now format departure and return dates as DD.MM.YYYY.
+- Centralized date display without a trailing dot, standardized API-use timestamps and audit displays, and formatted web-reservation trend tooltips. Replaced every visible native date field with a shared DD.MM.YYYY text input and calendar picker, preserving ISO form values and validating impossible calendar dates.
+- Updated the project date-format rule to cover all user-facing surfaces. Added documentation in docs/date-formatting.md.
+- Validation: 46 targeted feature tests passed (578 assertions), 12 frontend tests passed, and 2 Chromium regressions passed. TypeScript, targeted ESLint, PHP formatting, production build, and whitespace checks passed. Changes remain local and have not been deployed.
+- Integration validation: the complete PHP suite reported 170 passed, 2 skipped, and 12 failed tests (19234 assertions). All 12 failures were reproduced on the unchanged main commit 8d123d8 in an isolated worktree: legacy home-route expectations, audit/settings access fixtures, and snapshot company-name expectations. These are pre-existing failures; the targeted change regressions remain green.

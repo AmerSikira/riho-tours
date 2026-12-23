@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { formatDateTimeDisplay } from '@/lib/dates';
 import type { BreadcrumbItem } from '@/types';
 
 type Props = {
@@ -468,7 +469,7 @@ export default function CompanySettingsPage({ setting, status, generated_api_tok
                                     <Label>Zadnje korištenje</Label>
                                     <div className="rounded-md border bg-muted/30 px-3 py-2 text-sm">
                                         {setting.api_key_last_used_at
-                                            ? new Date(setting.api_key_last_used_at).toLocaleString()
+                                            ? formatDateTimeDisplay(setting.api_key_last_used_at)
                                             : 'Nije korišten'}
                                     </div>
                                 </div>

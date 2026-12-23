@@ -17,7 +17,7 @@ import type { FormEvent } from 'react';
 import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DateInput } from '@/components/ui/date-input';
 import AppLayout from '@/layouts/app-layout';
 import { reservationStatusLabel } from '@/lib/status-badge';
 import { formatDateDisplay } from '@/lib/utils';
@@ -242,16 +242,14 @@ export default function ReportsIndex({
                     </div>
 
                     <form onSubmit={handleFilterSubmit} className="mt-4 grid gap-2 md:grid-cols-[180px_180px_auto]">
-                        <Input
-                            type="date"
+                        <DateInput
                             value={dateFrom}
-                            onChange={(event) => setDateFrom(event.target.value)}
+                            onValueChange={(value) => setDateFrom(value)}
                             aria-label="Datum od"
                         />
-                        <Input
-                            type="date"
+                        <DateInput
                             value={dateTo}
-                            onChange={(event) => setDateTo(event.target.value)}
+                            onValueChange={(value) => setDateTo(value)}
                             aria-label="Datum do"
                         />
                         <Button type="submit" variant="secondary">

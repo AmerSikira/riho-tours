@@ -5,8 +5,10 @@ import type { FormEvent } from 'react';
 import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { formatAuditDates, formatDateTimeDisplay } from '@/lib/dates';
 import type { BreadcrumbItem } from '@/types';
 
 type LogDetails = {
@@ -108,16 +110,14 @@ export default function ChangesIndex({ logs, filters }: Props) {
                         placeholder="Pretraga po korisniku ili lokaciji izmjene"
                         aria-label="Pretraga po korisniku ili lokaciji izmjene"
                     />
-                    <Input
-                        type="date"
+                    <DateInput
                         value={dateFrom}
-                        onChange={(event) => setDateFrom(event.target.value)}
+                        onValueChange={(value) => setDateFrom(value)}
                         aria-label="Datum od"
                     />
-                    <Input
-                        type="date"
+                    <DateInput
                         value={dateTo}
-                        onChange={(event) => setDateTo(event.target.value)}
+                        onValueChange={(value) => setDateTo(value)}
                         aria-label="Datum do"
                     />
                     <Button type="submit" variant="secondary">
@@ -145,7 +145,7 @@ export default function ChangesIndex({ logs, filters }: Props) {
                                         >
                                             <span>{log.user_name}</span>
                                             <span className="truncate">{log.location}</span>
-                                            <span>{log.changed_at}</span>
+                                            <span>{formatDateTimeDisplay(log.changed_at)}</span>
                                             <span className="flex justify-end">
                                                 <ChevronDown className="size-4" />
                                             </span>
@@ -170,13 +170,13 @@ export default function ChangesIndex({ logs, filters }: Props) {
                                                 <div>
                                                     <p className="font-medium">Stare vrijednosti</p>
                                                     <pre className="overflow-auto rounded-md border border-sidebar-border/70 bg-card p-2 text-xs">
-                                                        {JSON.stringify(log.details.old_values ?? {}, null, 2)}
+                                                        {JSON.stringify(formatAuditDates(log.details.old_values ?? {}), null, 2)}
                                                     </pre>
                                                 </div>
                                                 <div>
                                                     <p className="font-medium">Nove vrijednosti</p>
                                                     <pre className="overflow-auto rounded-md border border-sidebar-border/70 bg-card p-2 text-xs">
-                                                        {JSON.stringify(log.details.new_values ?? {}, null, 2)}
+                                                        {JSON.stringify(formatAuditDates(log.details.new_values ?? {}), null, 2)}
                                                     </pre>
                                                 </div>
                                             </div>
@@ -184,7 +184,7 @@ export default function ChangesIndex({ logs, filters }: Props) {
                                             <div>
                                                 <p className="font-medium">Request context</p>
                                                 <pre className="overflow-auto rounded-md border border-sidebar-border/70 bg-card p-2 text-xs">
-                                                    {JSON.stringify(log.details.request_context ?? {}, null, 2)}
+                                                    {JSON.stringify(formatAuditDates(log.details.request_context ?? {}), null, 2)}
                                                 </pre>
                                             </div>
                                         </div>

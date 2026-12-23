@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { agencyDate } from '@/lib/payment-deadlines';
 import {
     InvoicePdfDocument,
     openPdfPreview,
@@ -35,6 +37,8 @@ type ArrangementOption = {
     destinacija: string;
     datum_polaska: string | null;
     datum_povratka: string | null;
+    proforma_payment_days: number | null;
+    full_payment_days_before_departure: number | null;
     paketi: PackageOption[];
 };
 
@@ -758,7 +762,7 @@ export default function EditReservation({
             (isAdvanceInvoice
                 ? (installment?.datum_avansne_fakture || installment?.datum_uplate)
                 : installment?.datum_predracuna) ||
-            new Date().toISOString().slice(0, 10);
+            agencyDate();
         const invoiceDate = formatDocumentDate(installmentDate);
         const invoiceYear = new Date().getFullYear();
         const invoiceNumber = isAdvanceInvoice
@@ -786,6 +790,7 @@ export default function EditReservation({
             <InvoicePdfDocument
                 payload={{
                     title: invoiceTitle,
+                    isProforma: !isAdvanceInvoice,
                     number: invoiceNumber,
                     date: invoiceDate,
                     company: settings,
@@ -1122,8 +1127,9 @@ export default function EditReservation({
                 <InvoicePdfDocument
                     payload={{
                         title: docType === 'racun' ? 'Račun' : 'Predračun',
+                        isProforma: docType === 'predracun',
                         number: buildInvoiceNumberForPreview(),
-                        date: formatDocumentDate(new Date().toISOString().slice(0, 10)),
+                        date: formatDocumentDate(agencyDate()),
                         company: settings,
                         arrangement: selectedArrangement,
                         reservationStatus: data.status,
@@ -1810,14 +1816,14 @@ export default function EditReservation({
 
                                         <div className="grid gap-2">
                                             <Label>Datum rođenja</Label>
-                                            <Input
-                                                type="date"
+                                            <DateInput
+                                                aria-label="Datum rođenja"
                                                 value={clientItem.datum_rodjenja}
-                                                onChange={(event) =>
+                                                onValueChange={(value) =>
                                                     updateClient(
                                                         index,
                                                         'datum_rodjenja',
-                                                        event.target.value,
+                                                        value,
                                                     )
                                                 }
                                             />
@@ -2130,12 +2136,11 @@ export default function EditReservation({
                                                         </div>
                                                         <div className="grid gap-2">
                                                             <Label htmlFor={`rata_predracun_datum_${index}`}>Datum</Label>
-                                                            <Input
+                                                            <DateInput
                                                                 id={`rata_predracun_datum_${index}`}
-                                                                type="date"
                                                                 value={rata.datum_predracuna}
-                                                                onChange={(event) =>
-                                                                    updateRateProformaDate(index, event.target.value)
+                                                                onValueChange={(value) =>
+                                                                    updateRateProformaDate(index, value)
                                                                 }
                                                             />
                                                         </div>
@@ -2173,12 +2178,11 @@ export default function EditReservation({
                                                         </div>
                                                         <div className="grid gap-2">
                                                             <Label htmlFor={`rata_datum_${index}`}>Datum</Label>
-                                                            <Input
+                                                            <DateInput
                                                                 id={`rata_datum_${index}`}
-                                                                type="date"
                                                                 value={rata.datum_uplate}
-                                                                onChange={(event) =>
-                                                                    updateRateDate(index, event.target.value)
+                                                                onValueChange={(value) =>
+                                                                    updateRateDate(index, value)
                                                                 }
                                                             />
                                                             <InputError

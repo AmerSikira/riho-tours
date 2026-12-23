@@ -8,6 +8,32 @@ use Carbon\CarbonImmutable;
 class PaymentFollowUpService
 {
     /**
+     * Share calendar-date calculations between client documents and overdue warnings.
+     */
+    public function proformaDeadline(Reservation $reservation, string $issueDate): ?CarbonImmutable
+    {
+        $days = $reservation->arrangement?->proforma_payment_days;
+
+        return $days === null ? null : CarbonImmutable::parse($issueDate, 'Europe/Sarajevo')
+            ->startOfDay()->addDays($days);
+    }
+
+    /**
+     * An unset term or departure date leaves the full-payment deadline undefined.
+     */
+    public function fullPaymentDeadline(Reservation $reservation): ?CarbonImmutable
+    {
+        $arrangement = $reservation->arrangement;
+
+        if ($arrangement?->full_payment_days_before_departure === null || $arrangement->datum_polaska === null) {
+            return null;
+        }
+
+        return CarbonImmutable::parse($arrangement->datum_polaska->toDateString(), 'Europe/Sarajevo')
+            ->subDays($arrangement->full_payment_days_before_departure);
+    }
+
+    /**
      * Use minor units so rounding cannot leave a fully settled reservation overdue.
      */
     public function totalAmount(Reservation $reservation): int
@@ -87,8 +113,7 @@ class PaymentFollowUpService
                     continue;
                 }
 
-                $deadline = CarbonImmutable::parse($row['datum_predracuna'], 'Europe/Sarajevo')
-                    ->startOfDay()->addDays($arrangement->proforma_payment_days);
+                $deadline = $this->proformaDeadline($reservation, $row['datum_predracuna']);
                 $expected = $this->minorUnits($row['iznos_predracuna'] ?? null);
                 $paid = $this->minorUnits($row['iznos_uplate'] ?? null);
 
@@ -111,10 +136,7 @@ class PaymentFollowUpService
             }
         }
 
-        if ($arrangement->full_payment_days_before_departure !== null && $arrangement->datum_polaska !== null) {
-            $deadline = CarbonImmutable::parse($arrangement->datum_polaska->toDateString(), 'Europe/Sarajevo')
-                ->subDays($arrangement->full_payment_days_before_departure);
-
+        if (($deadline = $this->fullPaymentDeadline($reservation)) !== null) {
             if ($today->greaterThanOrEqualTo($deadline)) {
                 $result['full_payment'] = [
                     'deadline' => $deadline->toDateString(),

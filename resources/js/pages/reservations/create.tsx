@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -13,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
+import { agencyDate } from '@/lib/payment-deadlines';
 import { InvoicePdfDocument, openPdfPreview } from '@/lib/pdf-documents';
 import { formatDateDisplay } from '@/lib/utils';
 import type { BreadcrumbItem } from '@/types';
@@ -31,6 +33,8 @@ type ArrangementOption = {
     destinacija: string;
     datum_polaska: string | null;
     datum_povratka: string | null;
+    proforma_payment_days: number | null;
+    full_payment_days_before_departure: number | null;
     paketi: PackageOption[];
 };
 
@@ -611,7 +615,7 @@ export default function CreateReservation({
 
         const documentLabel = invoiceDocumentLabel(documentType);
         const invoiceDate = formatDocumentDate(
-            new Date().toISOString().slice(0, 10),
+            agencyDate(),
         );
         const invoiceYear = new Date().getFullYear();
         const invoiceNumber = buildInvoiceNumber(nextOrderNumber, invoiceYear);
@@ -661,6 +665,7 @@ export default function CreateReservation({
             <InvoicePdfDocument
                 payload={{
                     title: documentLabel,
+                    isProforma: documentType === 'predracun',
                     number: invoiceNumber,
                     date: invoiceDate,
                     company: settings,
@@ -723,7 +728,7 @@ export default function CreateReservation({
             (isAdvanceInvoice
                 ? (installment?.datum_avansne_fakture || installment?.datum_uplate)
                 : installment?.datum_predracuna) ||
-            new Date().toISOString().slice(0, 10);
+            agencyDate();
         const invoiceDate = formatDocumentDate(installmentDate);
         const invoiceYear = new Date().getFullYear();
         const invoiceNumber = isAdvanceInvoice
@@ -751,6 +756,7 @@ export default function CreateReservation({
             <InvoicePdfDocument
                 payload={{
                     title: invoiceTitle,
+                    isProforma: !isAdvanceInvoice,
                     number: invoiceNumber,
                     date: invoiceDate,
                     company: settings,
@@ -1268,14 +1274,14 @@ export default function CreateReservation({
 
                                         <div className="grid gap-2">
                                             <Label>Datum rođenja</Label>
-                                            <Input
-                                                type="date"
+                                            <DateInput
+                                                aria-label="Datum rođenja"
                                                 value={clientItem.datum_rodjenja}
-                                                onChange={(event) =>
+                                                onValueChange={(value) =>
                                                     updateClient(
                                                         index,
                                                         'datum_rodjenja',
-                                                        event.target.value,
+                                                        value,
                                                     )
                                                 }
                                             />
@@ -1588,12 +1594,11 @@ export default function CreateReservation({
                                                         </div>
                                                         <div className="grid gap-2">
                                                             <Label htmlFor={`rata_predracun_datum_${index}`}>Datum</Label>
-                                                            <Input
+                                                            <DateInput
                                                                 id={`rata_predracun_datum_${index}`}
-                                                                type="date"
                                                                 value={rata.datum_predracuna}
-                                                                onChange={(event) =>
-                                                                    updateRateProformaDate(index, event.target.value)
+                                                                onValueChange={(value) =>
+                                                                    updateRateProformaDate(index, value)
                                                                 }
                                                             />
                                                         </div>
@@ -1631,12 +1636,11 @@ export default function CreateReservation({
                                                         </div>
                                                         <div className="grid gap-2">
                                                             <Label htmlFor={`rata_datum_${index}`}>Datum</Label>
-                                                            <Input
+                                                            <DateInput
                                                                 id={`rata_datum_${index}`}
-                                                                type="date"
                                                                 value={rata.datum_uplate}
-                                                                onChange={(event) =>
-                                                                    updateRateDate(index, event.target.value)
+                                                                onValueChange={(value) =>
+                                                                    updateRateDate(index, value)
                                                                 }
                                                             />
                                                             <InputError

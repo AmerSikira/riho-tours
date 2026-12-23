@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import PaginationControls from '@/components/pagination-controls';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
 import { formatDateDisplay } from '@/lib/utils';
@@ -265,15 +266,13 @@ export default function BlagajnaIndex({
                             )}
                     </div>
 
-                    <Input
-                        type="date"
+                    <DateInput
                         value={dateFrom}
-                        onChange={(event) => setDateFrom(event.target.value)}
+                        onValueChange={(value) => setDateFrom(value)}
                     />
-                    <Input
-                        type="date"
+                    <DateInput
                         value={dateTo}
-                        onChange={(event) => setDateTo(event.target.value)}
+                        onValueChange={(value) => setDateTo(value)}
                     />
 
                     <Button type="submit">

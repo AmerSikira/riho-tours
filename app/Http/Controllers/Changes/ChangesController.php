@@ -122,6 +122,6 @@ class ChangesController extends Controller
             return '';
         }
 
-        return Carbon::parse($dateTime)->format('d.m.Y. H:i');
+        return Carbon::parse($dateTime)->format('d.m.Y H:i');
     }
 }

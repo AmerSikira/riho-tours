@@ -487,7 +487,7 @@ class ReservationsController extends Controller
                     ->select(['id', 'aranzman_id', 'naziv', 'cijena', 'smjestaj_trosak', 'transport_trosak', 'fakultativne_stvari_trosak', 'ostalo_trosak']),
             ])
             ->orderBy('datum_polaska')
-            ->get(['id', 'sifra', 'naziv_putovanja', 'destinacija', 'datum_polaska', 'datum_povratka'])
+            ->get(['id', 'sifra', 'naziv_putovanja', 'destinacija', 'datum_polaska', 'datum_povratka', 'proforma_payment_days', 'full_payment_days_before_departure'])
             ->map(fn (Arrangement $aranzman) => [
                 'id' => $aranzman->id,
                 'sifra' => $aranzman->sifra,
@@ -495,6 +495,8 @@ class ReservationsController extends Controller
                 'destinacija' => $aranzman->destinacija,
                 'datum_polaska' => $aranzman->datum_polaska?->toDateString(),
                 'datum_povratka' => $aranzman->datum_povratka?->toDateString(),
+                'proforma_payment_days' => $aranzman->proforma_payment_days,
+                'full_payment_days_before_departure' => $aranzman->full_payment_days_before_departure,
                 'paketi' => $aranzman->packages->map(fn ($paket) => [
                     'id' => $paket->id,
                     'naziv' => $paket->naziv,

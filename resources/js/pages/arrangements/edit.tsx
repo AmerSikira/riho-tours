@@ -7,6 +7,7 @@ import WebsiteContentEditor from '@/components/arrangements/website-content-edit
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -184,7 +185,7 @@ export default function EditArrangement({
         ? supplierDisplayLabel(selectedSupplier)
         : '';
 
-    const { data, setData, patch, processing, errors } = useForm<FormData>({
+    const { data, setData, post, transform, processing, errors } = useForm<FormData>({
         sifra: aranzman.sifra,
         destinacija: aranzman.destinacija,
         naziv_putovanja: aranzman.naziv_putovanja,
@@ -212,7 +213,9 @@ export default function EditArrangement({
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        patch(`/aranzmani/${aranzman.id}`, {
+        // POST lets PHP parse multipart fields and files; Laravel routes it as PATCH.
+        transform((values) => ({ ...values, _method: 'PATCH' }));
+        post(`/aranzmani/${aranzman.id}`, {
             forceFormData: true,
         });
     };
@@ -431,12 +434,11 @@ export default function EditArrangement({
                     <div className="grid gap-5 md:grid-cols-2">
                         <div className="grid gap-2">
                             <Label htmlFor="datum_polaska">Datum polaska</Label>
-                            <Input
+                            <DateInput
                                 id="datum_polaska"
-                                type="date"
                                 value={data.datum_polaska}
-                                onChange={(event) =>
-                                    setData('datum_polaska', event.target.value)
+                                onValueChange={(value) =>
+                                    setData('datum_polaska', value)
                                 }
                                 required
                             />
@@ -445,12 +447,11 @@ export default function EditArrangement({
 
                         <div className="grid gap-2">
                             <Label htmlFor="datum_povratka">Datum povratka</Label>
-                            <Input
+                            <DateInput
                                 id="datum_povratka"
-                                type="date"
                                 value={data.datum_povratka}
-                                onChange={(event) =>
-                                    setData('datum_povratka', event.target.value)
+                                onValueChange={(value) =>
+                                    setData('datum_povratka', value)
                                 }
                                 required
                             />
@@ -714,7 +715,6 @@ export default function EditArrangement({
                                                     id={`paketi.${index}.commission_percent`}
                                                     type="number"
                                                     min={0}
-                                                    max={100}
                                                     step="0.01"
                                                     value={paket.commission_percent ?? ''}
                                                     onChange={(event) =>

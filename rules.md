@@ -9,4 +9,4 @@
 9. Create and edit page for every option: e.g. users, reservations, clients, etc. must be a seperate link and can't be in index. E.g. reservation/create, or reservation/edit/{id}
 10. Create file when you can put your progress so you can continue without going all over erything everytime. Call the file progress.md.
 11. Everything you need you can find in tasks
-12. All dates in documents, including invoices and contracts, must be formatted as DD.MM.YYYY
+12. All user-facing dates across the platform, including forms, filters, tables, charts, invoices, contracts, and exports, must use DD.MM.YYYY without a trailing dot. Timestamp displays may append HH:mm. Keep ISO dates internally for storage, calculations, and API/form transport.

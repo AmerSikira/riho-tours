@@ -7,6 +7,7 @@ import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DateInput } from '@/components/ui/date-input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -360,17 +361,15 @@ export default function ReservationsIndex({ rezervacije, filters, selected_aranz
                         )}
                     </div>
 
-                    <Input
-                        type="date"
+                    <DateInput
                         value={dateFrom}
-                        onChange={(event) => setDateFrom(event.target.value)}
+                        onValueChange={(value) => setDateFrom(value)}
                         aria-label="Datum putovanja od"
                     />
 
-                    <Input
-                        type="date"
+                    <DateInput
                         value={dateTo}
-                        onChange={(event) => setDateTo(event.target.value)}
+                        onValueChange={(value) => setDateTo(value)}
                         aria-label="Datum putovanja do"
                     />
 

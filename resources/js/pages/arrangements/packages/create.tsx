@@ -150,7 +150,6 @@ export default function CreateArrangementPackage({ aranzman: arrangement }: Prop
                                 id="commission_percent"
                                 type="number"
                                 min={0}
-                                max={100}
                                 step="0.01"
                                 value={data.commission_percent}
                                 onChange={(event) =>

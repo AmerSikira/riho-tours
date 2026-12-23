@@ -3,6 +3,7 @@ import { Save } from 'lucide-react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
@@ -117,11 +118,10 @@ export default function EditClient({ klijent: client }: Props) {
 
                         <div className="grid gap-2">
                             <Label htmlFor="datum_rodjenja">Datum rođenja</Label>
-                            <Input
+                            <DateInput
                                 id="datum_rodjenja"
-                                type="date"
                                 value={data.datum_rodjenja}
-                                onChange={(event) => setData('datum_rodjenja', event.target.value)}
+                                onValueChange={(value) => setData('datum_rodjenja', value)}
                             />
                             <InputError message={errors.datum_rodjenja} />
                         </div>

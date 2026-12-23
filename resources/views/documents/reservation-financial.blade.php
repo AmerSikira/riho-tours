@@ -63,6 +63,12 @@
         <h1 class="title">{{ $title }}</h1>
         <p class="muted">Datum: {{ $date }}</p>
         <p class="muted">Broj: {{ $number }}</p>
+        @if(!empty($due_date))
+            <p class="line"><strong>Rok uplate tekućeg predračuna: {{ $due_date }}</strong></p>
+        @endif
+        @if(!empty($full_payment_due_date))
+            <p class="line"><strong>Kompletno plaćanje mora biti završeno do: {{ $full_payment_due_date }}</strong></p>
+        @endif
         @if($is_racun && !empty($reservation['fiscal_invoice_number']))
             <p class="muted">Broj fiskalnog računa: {{ $reservation['fiscal_invoice_number'] }}</p>
         @endif

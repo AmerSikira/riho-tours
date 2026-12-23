@@ -7,8 +7,12 @@ use App\Models\Reservation;
 use App\Models\ReservationClient;
 use App\Models\User;
 use App\Services\Payments\PaymentFollowUpService;
+use Barryvdh\DomPDF\Facade\Pdf as DomPdf;
+use Barryvdh\DomPDF\PDF;
 use Carbon\CarbonImmutable;
 use Database\Seeders\RolesSeeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function (): void {
@@ -22,6 +26,7 @@ beforeEach(function (): void {
 
 afterEach(function (): void {
     CarbonImmutable::setTestNow();
+    Carbon::setTestNow();
 });
 
 function paymentFollowUpReservation(array $terms = [], array $payments = []): Reservation
@@ -73,6 +78,58 @@ test('proformas become overdue only after their due date', function (): void {
         'proforma' => ['deadline' => '2026-12-08', 'outstanding_amount' => 300.0],
     ]);
 });
+
+test('saved backdated installment proformas use their invoice date regardless of reservation creation date', function (string $createdAt): void {
+    Carbon::setTestNow('2026-12-23 12:00:00 Europe/Sarajevo');
+    $reservation = paymentFollowUpReservation();
+    $reservation->created_at = $createdAt;
+    $reservation->save();
+    $arrangement = $reservation->arrangement;
+    $passenger = $reservation->reservationClients()->with('client')->first();
+
+    // Persist the arrangement term through the same endpoint used by the edit form.
+    $this->patch('/aranzmani/'.$arrangement->id, [
+        'sifra' => $arrangement->sifra, 'destinacija' => $arrangement->destinacija,
+        'naziv_putovanja' => $arrangement->naziv_putovanja,
+        'datum_polaska' => '2026-12-30', 'datum_povratka' => '2027-01-02',
+        'proforma_payment_days' => '3',
+        'paketi' => [['id' => $passenger->paket_id, 'naziv' => 'Standard', 'cijena' => 1000, 'is_active' => true]],
+    ])->assertSessionHasNoErrors()->assertRedirect();
+    expect($arrangement->fresh()->proforma_payment_days)->toBe(3);
+
+    $payload = [
+        'aranzman_id' => $arrangement->id, 'status' => 'potvrdjena',
+        'placanje' => 'na_rate', 'nacin_uplate' => 'bank', 'broj_rata' => 2,
+        'klijenti' => [[
+            'id' => $passenger->klijent_id, 'ime' => $passenger->client->ime,
+            'prezime' => $passenger->client->prezime, 'adresa' => $passenger->client->adresa,
+            'broj_telefona' => $passenger->client->broj_telefona, 'paket_id' => $passenger->paket_id,
+        ]],
+        'rate' => [
+            ['datum_predracuna' => '2026-05-06', 'iznos_predracuna' => '250', 'iznos_uplate' => '250'],
+            ['datum_predracuna' => '2026-12-13', 'iznos_predracuna' => '250'],
+        ],
+    ];
+    $this->patch('/rezervacije/'.$reservation->id, $payload)->assertSessionHasNoErrors()->assertRedirect();
+    expect($reservation->fresh()->rate[1]['datum_predracuna'])->toBe('2026-12-13');
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->has('overdue_proformas', 1)
+        ->where('overdue_proformas.0.id', $reservation->id)
+        ->where('overdue_proformas.0.deadline', '2026-12-16')
+        ->where('overdue_proformas.0.outstanding_amount', 250));
+    $this->get('/rezervacije?aranzman_id='.$arrangement->id)->assertInertia(fn (Assert $page) => $page
+        ->where('rezervacije.data.0.payment_follow_up.tone', 'amber'));
+
+    fakeFinancialDocumentRendering();
+    $this->get(route('rezervacije.finansijski-dokumenti.rata.pregled', [
+        'rezervacija' => $reservation->id, 'tip' => 'rata_predracun', 'rata' => 2,
+    ]))->assertOk()->assertSee('Datum: 13.12.2026')->assertSee('Rok uplate tekućeg predračuna: 16.12.2026');
+
+    // Changing only the proforma date must recalculate follow-up immediately.
+    $payload['rate'][1]['datum_predracuna'] = '2026-12-23';
+    $this->patch('/rezervacije/'.$reservation->id, $payload)->assertSessionHasNoErrors()->assertRedirect();
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page->has('overdue_proformas', 0));
+})->with(['created today' => '2026-12-23 10:00:00', 'created months ago' => '2026-04-06 13:20:32']);
 
 test('full payment warning begins on the deadline in Sarajevo and takes priority', function (): void {
     $reservation = paymentFollowUpReservation(['proforma_payment_days' => 7, 'full_payment_days_before_departure' => 7]);
@@ -189,4 +246,107 @@ test('arrangement terms accept only supported days and can be cleared', function
         ->assertSessionHasNoErrors()->assertRedirect();
     expect($arrangement->fresh()->proforma_payment_days)->toBeNull()
         ->and($arrangement->fresh()->full_payment_days_before_departure)->toBeNull();
+});
+
+test('enabling payment terms includes existing past-dated installments in follow-up lists', function (): void {
+    $reservation = paymentFollowUpReservation();
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->has('overdue_proformas', 0)->has('full_payment_due', 0));
+
+    $reservation->arrangement->update(['proforma_payment_days' => 7, 'full_payment_days_before_departure' => 7]);
+    $this->get('/dashboard')->assertInertia(fn (Assert $page) => $page
+        ->where('overdue_proformas.0.id', $reservation->id)
+        ->where('full_payment_due.0.id', $reservation->id));
+    $this->get('/rezervacije?aranzman_id='.$reservation->aranzman_id)->assertInertia(fn (Assert $page) => $page
+        ->where('rezervacije.data.0.payment_follow_up.tone', 'red'));
+
+    foreach ([route('rezervacije.create'), route('rezervacije.edit', $reservation)] as $url) {
+        $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('aranzmani.0.proforma_payment_days', 7)
+            ->where('aranzmani.0.full_payment_days_before_departure', 7));
+    }
+});
+
+// Render the actual Blade template while avoiding PDF binary assertions.
+function fakeFinancialDocumentRendering(): void
+{
+    DomPdf::shouldReceive('loadView')->once()->andReturnUsing(function (string $view, array $payload) {
+        $pdf = Mockery::mock(PDF::class);
+        $pdf->shouldReceive('setPaper')->once()->with('a4', 'portrait')->andReturnSelf();
+        $html = view($view, $payload)->render();
+        $pdf->shouldReceive('stream')->andReturn(response($html));
+        $pdf->shouldReceive('download')->andReturn(response($html));
+
+        return $pdf;
+    });
+}
+
+test('proforma PDFs show configured deadlines for internal and shared documents', function (string $type, bool $public, bool $download): void {
+    // UTC is still December 22 while the agency's issue date is December 23.
+    Carbon::setTestNow(Carbon::parse('2026-12-22 23:30:00', 'UTC'));
+    $reservation = paymentFollowUpReservation(['proforma_payment_days' => 7, 'full_payment_days_before_departure' => 7]);
+    $parameters = ['rezervacija' => $reservation->id, 'tip' => $type, 'download' => $download ? 1 : 0];
+    $installment = $type === 'rata_predracun';
+    if ($installment) {
+        $parameters['rata'] = 2;
+    }
+    $route = ($public ? 'javni' : 'rezervacije').'.finansijski-dokumenti.'.($installment ? 'rata.' : '').'pregled';
+    $url = $public
+        ? URL::temporarySignedRoute($route, now()->addDay(), $parameters, absolute: false)
+        : route($route, $parameters);
+
+    if ($public) {
+        auth()->logout();
+    }
+    fakeFinancialDocumentRendering();
+    $this->get($url)->assertOk()
+        ->assertSee('Datum: '.($installment ? '02.12.2026' : '23.12.2026'))
+        ->assertSee('Rok uplate tekućeg predračuna: '.($installment ? '09.12.2026' : '30.12.2026'))
+        ->assertSee('Kompletno plaćanje mora biti završeno do: 23.12.2026')
+        ->assertSee('30.12.2026 - 02.01.2027')
+        ->assertDontSee('2026-12-30')
+        ->assertDontSee('2027-01-02');
+})->with(['predracun', 'rata_predracun'])->with([false, true])->with([false, true]);
+
+test('proforma PDFs respect independently optional payment terms', function (array $terms, ?string $dueDate, ?string $fullDueDate): void {
+    Carbon::setTestNow('2026-12-23 12:00:00 Europe/Sarajevo');
+    $reservation = paymentFollowUpReservation($terms);
+    fakeFinancialDocumentRendering();
+    $response = $this->get(route('rezervacije.finansijski-dokumenti.rata.pregled', [
+        'rezervacija' => $reservation->id, 'tip' => 'rata_predracun', 'rata' => 1,
+    ]))->assertOk();
+
+    $dueDate === null ? $response->assertDontSee('Rok uplate tekućeg predračuna:') : $response->assertSee('Rok uplate tekućeg predračuna: '.$dueDate);
+    $fullDueDate === null ? $response->assertDontSee('Kompletno plaćanje mora biti završeno do:') : $response->assertSee('Kompletno plaćanje mora biti završeno do: '.$fullDueDate);
+})->with([
+    'no terms' => [[], null, null],
+    'proforma only' => [['proforma_payment_days' => 7], '08.12.2026', null],
+    'full payment only' => [['full_payment_days_before_departure' => 7], null, '23.12.2026'],
+]);
+
+test('paid financial documents do not display proforma deadlines', function (string $type): void {
+    $reservation = paymentFollowUpReservation(['proforma_payment_days' => 7, 'full_payment_days_before_departure' => 7]);
+    fakeFinancialDocumentRendering();
+    $route = 'rezervacije.finansijski-dokumenti.'.($type === 'rata_avansna' ? 'rata.' : '').'pregled';
+    $parameters = ['rezervacija' => $reservation->id, 'tip' => $type];
+    if ($type === 'rata_avansna') {
+        $parameters['rata'] = 1;
+    }
+    $this->get(route($route, $parameters))->assertOk()
+        ->assertDontSee('Rok uplate tekućeg predračuna:')->assertDontSee('Kompletno plaćanje mora biti završeno do:');
+})->with(['racun', 'rata_avansna']);
+
+test('legacy installment proformas calculate deadlines from their displayed fallback date', function (): void {
+    Carbon::setTestNow('2026-12-23 12:00:00 Europe/Sarajevo');
+    $reservation = paymentFollowUpReservation(['proforma_payment_days' => 7], [
+        ['iznos_predracuna' => '500.00', 'datum_uplate' => '2026-12-05'],
+        ['iznos_predracuna' => '500.00'],
+    ]);
+
+    foreach ([1 => ['05.12.2026', '12.12.2026'], 2 => ['23.12.2026', '30.12.2026']] as $installment => [$issueDate, $dueDate]) {
+        fakeFinancialDocumentRendering();
+        $this->get(route('rezervacije.finansijski-dokumenti.rata.pregled', [
+            'rezervacija' => $reservation->id, 'tip' => 'rata_predracun', 'rata' => $installment,
+        ]))->assertOk()->assertSee('Datum: '.$issueDate)->assertSee('Rok uplate tekućeg predračuna: '.$dueDate);
+    }
 });

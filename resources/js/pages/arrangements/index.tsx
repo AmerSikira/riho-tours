@@ -6,6 +6,7 @@ import ListSort from '@/components/list-sort';
 import PaginationControls from '@/components/pagination-controls';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { DateInput } from '@/components/ui/date-input';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -131,16 +132,14 @@ export default function ArrangementsIndex({ aranzmani: arrangements, filters, st
                         placeholder="Pretraži po nazivu aranžmana"
                         aria-label="Pretraži po nazivu aranžmana"
                     />
-                    <Input
-                        type="date"
+                    <DateInput
                         value={datumOd}
-                        onChange={(event) => setDatumOd(event.target.value)}
+                        onValueChange={(value) => setDatumOd(value)}
                         aria-label="Datum putovanja od"
                     />
-                    <Input
-                        type="date"
+                    <DateInput
                         value={datumDo}
-                        onChange={(event) => setDatumDo(event.target.value)}
+                        onValueChange={(value) => setDatumDo(value)}
                         aria-label="Datum putovanja do"
                     />
                     <Button type="submit" variant="secondary">

@@ -437,7 +437,7 @@ class ArrangementsController extends Controller
         }
 
         return [
-            // In subagent mode, this column stores commission percent (0-100).
+            // In subagent mode, this column stores a nonnegative commission percentage.
             'smjestaj_trosak' => (float) ($row['commission_percent'] ?? 0),
             'transport_trosak' => 0.0,
             'fakultativne_stvari_trosak' => 0.0,

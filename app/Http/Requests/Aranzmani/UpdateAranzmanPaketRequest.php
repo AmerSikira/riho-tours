@@ -33,7 +33,7 @@ class UpdateAranzmanPaketRequest extends FormRequest
             'transport_trosak' => [Rule::requiredIf(! $isSubagentArrangement), 'nullable', 'numeric', 'min:0'],
             'fakultativne_stvari_trosak' => [Rule::requiredIf(! $isSubagentArrangement), 'nullable', 'numeric', 'min:0'],
             'ostalo_trosak' => [Rule::requiredIf(! $isSubagentArrangement), 'nullable', 'numeric', 'min:0'],
-            'commission_percent' => [Rule::requiredIf($isSubagentArrangement), 'nullable', 'numeric', 'min:0', 'max:100'],
+            'commission_percent' => [Rule::requiredIf($isSubagentArrangement), 'nullable', 'numeric', 'min:0'],
             'is_active' => ['required', 'boolean'],
         ];
     }
@@ -56,7 +56,6 @@ class UpdateAranzmanPaketRequest extends FormRequest
             'commission_percent.required' => 'Procenat zarade je obavezan za subagentski aranžman.',
             'commission_percent.numeric' => 'Procenat zarade mora biti broj.',
             'commission_percent.min' => 'Procenat zarade ne može biti negativan.',
-            'commission_percent.max' => 'Procenat zarade ne može biti veći od 100.',
             'is_active.required' => 'Status paketa je obavezan.',
         ];
     }

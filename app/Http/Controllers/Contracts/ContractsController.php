@@ -15,6 +15,7 @@ use App\Services\Contracts\ContractDataBuilder;
 use App\Services\Contracts\ContractDocument;
 use App\Services\Contracts\ContractGenerationService;
 use App\Services\Contracts\ContractTemplateRenderer;
+use App\Services\Payments\PaymentFollowUpService;
 use Barryvdh\DomPDF\Facade\Pdf as DomPdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -564,7 +565,7 @@ class ContractsController extends Controller
         }
 
         $rezervacija->loadMissing([
-            'arrangement:id,sifra,naziv_putovanja,destinacija,datum_polaska,datum_povratka',
+            'arrangement:id,sifra,naziv_putovanja,destinacija,datum_polaska,datum_povratka,proforma_payment_days,full_payment_days_before_departure',
             'reservationClients.client:id,ime,prezime,adresa,broj_telefona,email',
             'reservationClients.package:id,naziv,cijena,smjestaj_trosak,transport_trosak,fakultativne_stvari_trosak,ostalo_trosak',
         ]);
@@ -591,7 +592,7 @@ class ContractsController extends Controller
             'pecat_url' => $this->resolveDocumentImageSource($setting?->pecat_path),
         ];
 
-        $today = Carbon::now();
+        $today = Carbon::now('Europe/Sarajevo');
         $year = (int) $today->format('Y');
         $prefix = trim((string) ($setting?->invoice_prefix ?? ''));
         $orderNumber = (int) ($rezervacija->order_num ?? 0);
@@ -730,10 +731,20 @@ class ContractsController extends Controller
             ]];
         }
 
+        // Calculate from the displayed issue date, including saved installment dates.
+        $isProforma = in_array($tip, ['predracun', 'rata_predracun'], true);
+        $payments = app(PaymentFollowUpService::class);
+        $dueDate = $isProforma
+            ? $payments->proformaDeadline($rezervacija, Carbon::createFromFormat('!d.m.Y', $date)->toDateString())
+            : null;
+        $fullPaymentDueDate = $isProforma ? $payments->fullPaymentDeadline($rezervacija) : null;
+
         return [
             'title' => $title,
             'number' => $number,
             'date' => $date,
+            'due_date' => $dueDate?->format('d.m.Y'),
+            'full_payment_due_date' => $fullPaymentDueDate?->format('d.m.Y'),
             'reservation' => [
                 'status' => (string) ($rezervacija->status ?? ''),
                 'fiscal_invoice_number' => (string) ($rezervacija->broj_fiskalnog_racuna ?? ''),

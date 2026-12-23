@@ -42,6 +42,7 @@ type Props = {
     content: WebsiteContent | null;
     categories: string[];
     tags: string[];
+    linkedArrangementId?: string | number;
 };
 type Form = Omit<WebsiteContent, 'main_image_url' | 'gallery_media'> & {
     main_image_upload: File | null;
@@ -131,6 +132,7 @@ export default function WebsiteContentEditor({
     content,
     categories,
     tags,
+    linkedArrangementId,
 }: Props) {
     const form = useForm<Form>({
         title: content?.title ?? arrangement?.naziv_putovanja ?? '',
@@ -182,7 +184,13 @@ export default function WebsiteContentEditor({
             return;
         }
 
-        form.transform((values) => ({ ...values, status }));
+        form.transform((values) => ({
+            ...values,
+            status,
+            ...(linkedArrangementId
+                ? { arrangement_id: linkedArrangementId }
+                : {}),
+        }));
         form.post(`/aranzmani/${arrangement.id}/website-informacije`, {
             forceFormData: true,
             preserveScroll: true,

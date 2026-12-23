@@ -2,8 +2,6 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { HandCoins, Plus, ReceiptText, Save, Trash2, UsersRound, Wallet } from 'lucide-react';
 import type { FormEvent } from 'react';
 import PaymentTermsFields from '@/components/arrangements/payment-terms-fields';
-import type { WebsiteContent } from '@/components/arrangements/website-content-editor';
-import WebsiteContentEditor from '@/components/arrangements/website-content-editor';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,9 +63,6 @@ type Arrangement = {
 
 type Props = {
     paymentTermDays: number[];
-    websiteContent: WebsiteContent | null;
-    websiteCategories: string[];
-    websiteTags: string[];
     aranzman: Arrangement;
     statistika: {
         broj_rezervacija: number;
@@ -128,9 +123,6 @@ const formatMoney = (value: number): string =>
 export default function EditArrangement({
     paymentTermDays,
     aranzman,
-    websiteContent,
-    websiteCategories,
-    websiteTags,
     statistika,
     paketNazivSuggestions,
     dobavljacOptions,
@@ -873,13 +865,6 @@ export default function EditArrangement({
                         Sačuvajte izmjene
                     </Button>
                 </form>
-                <WebsiteContentEditor
-                    key={aranzman.id}
-                    arrangement={aranzman}
-                    content={websiteContent}
-                    categories={websiteCategories}
-                    tags={websiteTags}
-                />
             </div>
         </AppLayout>
     );

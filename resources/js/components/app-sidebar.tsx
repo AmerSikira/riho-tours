@@ -57,10 +57,36 @@ const mainNavItems: NavItem[] = [
         permission: 'pregled rezervacija',
     },
     {
-        title: 'Web rezervacije',
-        href: '/web-rezervacije',
+        title: 'Web stranica',
+        href: '/website/aranzmani',
         icon: Globe,
-        permission: 'pregled rezervacija',
+        children: [
+            {
+                title: 'Svi aranžmani',
+                href: '/website/aranzmani',
+                permission: 'pregled aranžmana',
+            },
+            {
+                title: 'Dodaj aranžman',
+                href: '/website/aranzmani/dodaj',
+                permission: 'uređivanje aranžmana',
+            },
+            {
+                title: 'Upravljanje kategorijama',
+                href: '/website/kategorije',
+                permission: 'pregled aranžmana',
+            },
+            {
+                title: 'Upravljanje tagovima',
+                href: '/website/tagovi',
+                permission: 'pregled aranžmana',
+            },
+            {
+                title: 'Web rezervacije',
+                href: '/web-rezervacije',
+                permission: 'pregled rezervacija',
+            },
+        ],
     },
     {
         title: 'Klijenti',
@@ -123,9 +149,20 @@ export function AppSidebar() {
         auth?: { user?: { permissions?: string[] } | null };
     };
     const grantedPermissions = new Set(auth?.user?.permissions ?? []);
-    const visibleNavItems = mainNavItems.filter(
-        (item) => !item.permission || grantedPermissions.has(item.permission),
-    );
+    const visibleNavItems = mainNavItems
+        .map((item) => ({
+            ...item,
+            children: item.children?.filter(
+                (child) =>
+                    !child.permission ||
+                    grantedPermissions.has(child.permission),
+            ),
+        }))
+        .filter(
+            (item) =>
+                (!item.permission || grantedPermissions.has(item.permission)) &&
+                (!item.children || item.children.length > 0),
+        );
 
     return (
         <Sidebar collapsible="icon" variant="inset">

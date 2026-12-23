@@ -5,15 +5,18 @@ namespace App\Http\Controllers\Website;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Website\SaveWebsiteContentRequest;
 use App\Models\Arrangement;
+use App\Services\WebsiteTaxonomy;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class WebsiteContentController extends Controller
 {
-    public function save(SaveWebsiteContentRequest $request, Arrangement $aranzman)
+    public function save(SaveWebsiteContentRequest $request, Arrangement $aranzman, WebsiteTaxonomy $taxonomy)
     {
-        $data = $request->safe()->except(['main_image_upload', 'gallery_uploads', 'kept_gallery', 'remove_main_image']);
+        $data = $request->safe()->except(['main_image_upload', 'gallery_uploads', 'kept_gallery', 'remove_main_image', 'arrangement_id']);
         $content = $aranzman->websiteContent;
+        $target = $request->filled('arrangement_id')
+            ? Arrangement::query()->findOrFail($request->input('arrangement_id')) : $aranzman;
         $oldPaths = collect($content?->gallery ?? [])->pluck('path')->push($content?->main_image)->filter()->all();
         $newPaths = [];
 
@@ -45,10 +48,18 @@ class WebsiteContentController extends Controller
             foreach (['excluded_items', 'included_items', 'excursions'] as $field) {
                 $data[$field] = array_map($this->cleanHtml(...), $data[$field]);
             }
-            DB::transaction(function () use ($aranzman, $content, $data, $request) {
-                $aranzman->websiteContent()->updateOrCreate([], [
-                    ...$data, 'created_by' => $content?->created_by ?? $request->user()->id, 'updated_by' => $request->user()->id,
-                ]);
+            DB::transaction(function () use ($target, $content, $data, $request, $taxonomy) {
+                $attributes = [
+                    ...$data, 'arrangement_id' => $target->id,
+                    'created_by' => $content?->created_by ?? $request->user()->id,
+                    'updated_by' => $request->user()->id,
+                ];
+                if ($content) {
+                    $content->update($attributes);
+                } else {
+                    $target->websiteContent()->create($attributes);
+                }
+                $taxonomy->register($data['categories'], $data['tags'], $request->user()->id);
             });
         } catch (\Throwable $exception) {
             Storage::disk('public')->delete($newPaths);
@@ -58,7 +69,7 @@ class WebsiteContentController extends Controller
         $keptPaths = collect($data['gallery'])->pluck('path')->push($data['main_image'])->filter()->all();
         Storage::disk('public')->delete(array_values(array_diff($oldPaths, $keptPaths)));
 
-        return back()->with('status', 'Website informacije su sačuvane.');
+        return redirect()->route('website.arrangements.edit', $target)->with('status', 'Website informacije su sačuvane.');
     }
 
     private function cleanHtml(string $html): string

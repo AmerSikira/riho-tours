@@ -12,4 +12,5 @@ export type NavItem = {
     icon?: LucideIcon | null;
     permission?: string;
     isActive?: boolean;
+    children?: NavItem[];
 };

@@ -49,14 +49,19 @@ test('website content saves separately and supports publishing and returning to 
     expect(ArrangementWebsiteContent::count())->toBe(1);
 });
 
-test('removed standalone website routes are unavailable while the arrangement editor remains available', function () {
-    foreach (['/website/aranzmani', '/website/aranzmani/dodaj', '/website/aranzmani/pretraga', '/website/aranzmani/'.$this->arrangement->id.'/uredi'] as $url) {
-        $this->get($url)->assertNotFound();
-    }
-    $this->post('/website/aranzmani/'.$this->arrangement->id, websitePayload())->assertNotFound();
+test('website module lists only configured arrangements and removes website data from operational editor', function () {
+    $this->user->givePermissionTo(Permission::findOrCreate('pregled aranžmana', 'web'));
+    $this->get('/website/aranzmani')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('website/arrangements/index')->has('arrangements.data', 0));
+    $this->get('/website/aranzmani/dodaj')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->component('website/arrangements/create')->where('aranzman', null));
     $this->get('/aranzmani/'.$this->arrangement->id.'/uredi')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('arrangements/edit')->where('aranzman.id', $this->arrangement->id)
-        ->where('websiteContent', null)->has('websiteCategories')->has('websiteTags'));
+        ->component('arrangements/edit')->missing('websiteContent')->missing('websiteCategories')->missing('websiteTags'));
+    $this->post($this->url, websitePayload())->assertSessionHasNoErrors()
+        ->assertRedirect('/website/aranzmani/'.$this->arrangement->id.'/uredi');
+    $this->get('/website/aranzmani')->assertOk()->assertInertia(fn (Assert $page) => $page
+        ->has('arrangements.data', 1)->where('arrangements.data.0.arrangement.id', $this->arrangement->id));
+    expect(Arrangement::count())->toBe(1);
 });
 
 test('media can be uploaded retained replaced and removed', function () {
@@ -108,20 +113,65 @@ test('users without arrangement editing permission cannot edit website content',
     $this->post($this->url, websitePayload())->assertForbidden();
 });
 
-test('arrangement editor loads saved website fields and saves them without leaving the arrangement', function () {
-    $editUrl = '/aranzmani/'.$this->arrangement->id.'/uredi';
-    $this->from($editUrl)->post($this->url, websitePayload(['status' => 'published']))
+test('dedicated website editor loads all existing website fields', function () {
+    $editUrl = '/website/aranzmani/'.$this->arrangement->id.'/uredi';
+    $this->post($this->url, websitePayload(['status' => 'published']))
         ->assertSessionHasNoErrors()->assertRedirect($editUrl);
     $this->get($editUrl)->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('arrangements/edit')
+        ->component('website/arrangements/edit')
+        ->where('aranzman.id', $this->arrangement->id)
         ->where('websiteContent.title', 'A public trip')
         ->where('websiteContent.status', 'published')
         ->where('websiteContent.itinerary.0.title', 'Arrival')
         ->where('websiteCategories', ['Europe', 'Summer'])
         ->where('websiteTags', ['Bus', 'Family']));
-    $this->from($editUrl)->post($this->url, websitePayload(['title' => 'Updated inline', 'status' => 'draft']))
+    $this->post($this->url, websitePayload(['title' => 'Updated website', 'status' => 'draft']))
         ->assertSessionHasNoErrors()->assertRedirect($editUrl);
-    expect($this->arrangement->fresh()->websiteContent->title)->toBe('Updated inline')
-        ->and($this->arrangement->fresh()->websiteContent->status)->toBe('draft')
+    expect($this->arrangement->fresh()->websiteContent->title)->toBe('Updated website')
         ->and($this->arrangement->fresh()->opis_putovanja)->toBe('Operational description');
+});
+
+test('autocomplete searches operational arrangements and marks existing website entries', function () {
+    $this->getJson('/website/aranzmani/pretraga?q=Website')->assertOk()
+        ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $this->arrangement->id)
+        ->assertJsonPath('data.0.has_website_content', false);
+    $this->post($this->url, websitePayload())->assertSessionHasNoErrors();
+    $this->getJson('/website/aranzmani/pretraga?q=WEB-1')->assertOk()
+        ->assertJsonPath('data.0.has_website_content', true);
+    $this->getJson('/website/aranzmani/pretraga?q=missing')->assertOk()->assertJsonCount(0, 'data');
+    $this->getJson('/website/aranzmani/pretraga')->assertOk()->assertJsonCount(0, 'data');
+    $this->arrangement->delete();
+    $this->getJson('/website/aranzmani/pretraga?q=Website')->assertOk()->assertJsonCount(0, 'data');
+});
+
+test('website entries can be relinked without losing content or media or creating operational arrangements', function () {
+    $this->post($this->url, websitePayload([
+        'main_image_upload' => UploadedFile::fake()->image('main.jpg'),
+        'gallery_uploads' => [UploadedFile::fake()->image('gallery.jpg')],
+    ]))->assertSessionHasNoErrors();
+    $content = $this->arrangement->fresh()->websiteContent;
+    $second = $this->arrangement->replicate();
+    $second->sifra = 'WEB-2';
+    $second->save();
+    $this->post($this->url, websitePayload([
+        'arrangement_id' => $second->id, 'kept_gallery' => [$content->gallery[0]['path']],
+    ]))->assertSessionHasNoErrors()->assertRedirect('/website/aranzmani/'.$second->id.'/uredi');
+    expect($this->arrangement->fresh()->websiteContent)->toBeNull()
+        ->and($second->fresh()->websiteContent->id)->toBe($content->id)
+        ->and(Arrangement::count())->toBe(2)
+        ->and(ArrangementWebsiteContent::count())->toBe(1);
+    Storage::disk('public')->assertExists([$content->main_image, $content->gallery[0]['path']]);
+    $this->post($this->url, websitePayload(['slug' => 'second-entry']))->assertSessionHasNoErrors();
+    $this->post($this->url, websitePayload(['slug' => 'second-entry', 'arrangement_id' => $second->id]))
+        ->assertSessionHasErrors('arrangement_id');
+    $second->delete();
+    $this->post($this->url, websitePayload(['slug' => 'second-entry', 'arrangement_id' => $second->id]))
+        ->assertSessionHasErrors('arrangement_id');
+});
+
+test('website module enforces existing arrangement permissions', function () {
+    $this->actingAs(User::factory()->create());
+    foreach (['/website/aranzmani', '/website/aranzmani/dodaj', '/website/aranzmani/pretraga?q=Website', '/website/aranzmani/'.$this->arrangement->id.'/uredi'] as $url) {
+        $this->get($url)->assertForbidden();
+    }
 });

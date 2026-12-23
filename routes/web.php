@@ -15,7 +15,9 @@ use App\Http\Controllers\Settings\CompanySettingsController;
 use App\Http\Controllers\Suppliers\SuppliersController;
 use App\Http\Controllers\Users\UsersController;
 use App\Http\Controllers\WebReservations\WebReservationsController;
+use App\Http\Controllers\Website\WebsiteArrangementsController;
 use App\Http\Controllers\Website\WebsiteContentController;
+use App\Http\Controllers\Website\WebsiteTaxonomyController;
 use Illuminate\Support\Facades\Route;
 
 Route::redirect('/', '/login')->name('home');
@@ -53,6 +55,32 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('aranzmani/{aranzman}/website-informacije', [WebsiteContentController::class, 'save'])
         ->middleware('permission:uređivanje aranžmana')
         ->name('aranzmani.website.save');
+    Route::prefix('website/aranzmani')->name('website.arrangements.')->group(function () {
+        Route::get('/', [WebsiteArrangementsController::class, 'index'])
+            ->middleware('permission:pregled aranžmana')->name('index');
+        Route::get('dodaj', [WebsiteArrangementsController::class, 'create'])
+            ->middleware('permission:uređivanje aranžmana')->name('create');
+        Route::get('pretraga', [WebsiteArrangementsController::class, 'search'])
+            ->middleware('permission:uređivanje aranžmana')->name('search');
+        Route::get('{aranzman}/uredi', [WebsiteArrangementsController::class, 'edit'])
+            ->middleware('permission:uređivanje aranžmana')->name('edit');
+    });
+    foreach (['categories' => 'kategorije', 'tags' => 'tagovi'] as $field => $path) {
+        Route::prefix('website/'.$path)->name('website.'.$field.'.')->group(function () use ($field) {
+            Route::get('/', [WebsiteTaxonomyController::class, 'index'])
+                ->defaults('field', $field)->middleware('permission:pregled aranžmana')->name('index');
+            Route::get('dodaj', [WebsiteTaxonomyController::class, 'create'])
+                ->defaults('field', $field)->middleware('permission:uređivanje aranžmana')->name('create');
+            Route::post('/', [WebsiteTaxonomyController::class, 'store'])
+                ->defaults('field', $field)->middleware('permission:uređivanje aranžmana')->name('store');
+            Route::get('{term}/uredi', [WebsiteTaxonomyController::class, 'edit'])
+                ->defaults('field', $field)->middleware('permission:uređivanje aranžmana')->name('edit');
+            Route::patch('{term}', [WebsiteTaxonomyController::class, 'update'])
+                ->defaults('field', $field)->middleware('permission:uređivanje aranžmana')->name('update');
+            Route::delete('{term}', [WebsiteTaxonomyController::class, 'destroy'])
+                ->defaults('field', $field)->middleware('permission:uređivanje aranžmana')->name('destroy');
+        });
+    }
     Route::get('aranzmani', [ArrangementsController::class, 'index'])
         ->middleware('permission:pregled aranžmana')
         ->name('aranzmani.index');

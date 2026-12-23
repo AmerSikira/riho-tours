@@ -27,6 +27,8 @@ class SaveWebsiteContentRequest extends FormRequest
         $content = $this->route('aranzman')->websiteContent;
 
         return [
+            // Relinking must never overwrite another arrangement's website entry.
+            'arrangement_id' => ['sometimes', 'required', 'uuid', Rule::exists('arrangements', 'id')->whereNull('deleted_at'), Rule::unique('arrangement_website_contents', 'arrangement_id')->ignore($content?->id)],
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'max:255', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('arrangement_website_contents', 'slug')->ignore($content?->id)],
             'short_description' => ['nullable', 'string', 'max:10000'],

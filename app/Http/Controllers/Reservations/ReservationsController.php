@@ -591,12 +591,8 @@ class ReservationsController extends Controller
      */
     private function buildPublicContractShareUrl(string $signedPath): string
     {
-        $baseUrl = (string) config('app.url');
-        if ($baseUrl === '') {
-            return url($signedPath);
-        }
-
-        return rtrim($baseUrl, '/').'/'.ltrim($signedPath, '/');
+        // Shared documents follow the active host, scheme, and port instead of APP_URL.
+        return rtrim(request()->getSchemeAndHttpHost(), '/').'/'.ltrim($signedPath, '/');
     }
 
     /**

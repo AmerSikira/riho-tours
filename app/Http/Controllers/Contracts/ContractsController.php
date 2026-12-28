@@ -815,11 +815,7 @@ class ContractsController extends Controller
      */
     private function buildPublicContractShareUrl(string $path): string
     {
-        $baseUrl = (string) config('app.url');
-        if ($baseUrl === '') {
-            return url($path);
-        }
-
-        return rtrim($baseUrl, '/').'/'.ltrim($path, '/');
+        // Shared documents follow the active host, scheme, and port instead of APP_URL.
+        return rtrim(request()->getSchemeAndHttpHost(), '/').'/'.ltrim($path, '/');
     }
 }

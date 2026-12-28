@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Random\Engine\Mt19937;
 use Random\Randomizer;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -655,3 +656,45 @@ test('failed rendering never returns a successful share url and the next attempt
     $this->app['auth']->forgetGuards();
     $this->get($response->json('url'))->assertOk()->assertContent('%PDF-1.4 test contract');
 })->with(['no pdf' => [null], 'empty pdf' => ['']]);
+
+// Sharing must follow the active request even when APP_URL points to another environment.
+test('document share links use the current request origin', function (string $origin, string $configuredUrl): void {
+    config(['app.url' => $configuredUrl]);
+    Storage::fake('local');
+    $user = contractSharingUser();
+    $arrangement = contractSharingArrangement($user);
+    $template = contractSharingTemplate($user);
+    $reservation = contractSharingReservation($arrangement, $user, $template);
+    $reservation->update([
+        'placanje' => 'na_rate',
+        'broj_rata' => 1,
+        'rate' => [[
+            'datum_predracuna' => '2026-12-28',
+            'iznos_predracuna' => '100',
+            'datum_avansne_fakture' => '2026-12-28',
+            'iznos_avansne_fakture' => '100',
+        ]],
+    ]);
+
+    $this->actingAs($user)->get($origin.'/rezervacije/'.$reservation->id.'/uredi')
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('rezervacija.financial_document_links', 4)
+            ->where('rezervacija.financial_document_links', function ($documents) use ($origin): bool {
+                foreach ($documents as $document) {
+                    expect($document['share_url'])->toStartWith($origin.'/javni/finansijski-dokumenti/');
+                    expect(parse_url($document['share_url'], PHP_URL_QUERY))->toContain('signature=');
+                }
+
+                return true;
+            }));
+
+    fakeContractPdfGeneration();
+    $response = $this->postJson($origin.'/rezervacije/'.$reservation->id.'/ugovor/podijeli')->assertOk();
+    expect($response->json('url'))->toStartWith($origin.'/javni/ugovor/'.$reservation->id.'/pdf?signature=');
+    $this->get($response->json('url'))->assertOk()->assertContent('%PDF-1.4 test contract');
+})->with([
+    'production domain with localhost configuration' => ['https://app.rihotours.ba', 'http://localhost:8000'],
+    'another domain' => ['https://preview.rihotours.ba', 'https://app.rihotours.ba'],
+    'localhost with a custom port' => ['http://localhost:8123', 'https://app.rihotours.ba'],
+]);

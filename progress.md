@@ -70,3 +70,10 @@
 - Updated the project date-format rule to cover all user-facing surfaces. Added documentation in docs/date-formatting.md.
 - Validation: 46 targeted feature tests passed (578 assertions), 12 frontend tests passed, and 2 Chromium regressions passed. TypeScript, targeted ESLint, PHP formatting, production build, and whitespace checks passed. Changes remain local and have not been deployed.
 - Integration validation: the complete PHP suite reported 170 passed, 2 skipped, and 12 failed tests (19234 assertions). All 12 failures were reproduced on the unchanged main commit 8d123d8 in an isolated worktree: legacy home-route expectations, audit/settings access fixtures, and snapshot company-name expectations. These are pre-existing failures; the targeted change regressions remain green.
+
+
+## 2026-12-28 — Document sharing follows the current origin
+- Removed APP_URL overrides from financial-document and contract share URL construction. Links now use the active request's scheme, host, and port, covering production domains, alternate domains, and localhost.
+- Added endpoint regressions for all four financial-document types and contract sharing with intentionally mismatched APP_URL settings. All three origin cases failed before the fix and passed afterward (78 assertions).
+- Changes remain local and have not been deployed.
+- Validation: all 31 contract feature tests passed (17,463 assertions); targeted PHP formatting and whitespace checks passed.

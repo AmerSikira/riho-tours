@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Riho Tours API v1 integration guide: authentication, published tours, website enquiries, and operational endpoints.">
+<title>Riho Tours API v1 — Integration Guide</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #172536; background: #f2f5f9; line-height: 1.7; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1080px; margin: 36px auto; padding: 40px 48px; background: white; border: 1px solid #dce3eb; border-radius: 14px; }
+h1, h2, h3 { line-height: 1.25; scroll-margin-top: 24px; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.035em; margin-top: 0; }
+h2 { margin-top: 2.7rem; padding-top: 1rem; border-top: 1px solid #dce3eb; }
+h3 { margin-top: 1.9rem; }
+a { color: #1457a6; text-underline-offset: .15em; }
+a:focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; }
+pre, code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
+code { background: #eef2f7; padding: .12em .3em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: #142338; color: #e9f2ff; padding: 20px; border-radius: 8px; overflow: auto; line-height: 1.55; }
+pre code { background: transparent; padding: 0; color: inherit; overflow-wrap: normal; }
+table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; margin: 1.3rem 0; font-size: .92rem; }
+th { background: #edf3fb; text-align: left; }
+th, td { border: 1px solid #dce3eb; padding: 10px 12px; vertical-align: top; }
+li { margin: .3rem 0; }
+p { margin: 1rem 0; }
+@media (max-width: 680px) { main { margin: 0; padding: 24px 18px; border: 0; border-radius: 0; } pre { padding: 14px; } }
+@media print { :root { font-size: 10pt; background: white; } main { margin: 0; padding: 0; border: 0; max-width: none; } h2, h3 { break-after: avoid; } pre { white-space: pre-wrap; overflow-wrap: anywhere; color: #172536; background: #f3f5f7; border: 1px solid #dce3eb; } table { display: table; font-size: 8pt; } th, td { padding: 6px; } a { color: inherit; } }
+</style>
+</head>
+<body>
+<main>
+<h1 id="riho-tours-api-v1--integration-guide">Riho Tours API v1 — Integration Guide</h1>
+<p>Version: v1 · Reviewed: 23 December 2026</p>
+<p>This guide describes the API currently implemented in Riho Tours. It is intended for website, plugin, and backend integration developers. Examples use fictional data and a placeholder deployment URL; obtain the real URL and credentials from the application administrator.</p>
+<h2 id="contents">Contents</h2>
+<ol>
+<li><a href="#quick-start">Quick start</a></li>
+<li><a href="#authentication">Authentication</a></li>
+<li><a href="#response-conventions-and-pagination">Response conventions and pagination</a></li>
+<li><a href="#endpoint-directory">Endpoint directory</a></li>
+<li><a href="#website-content-and-tour-display">Website content and tour display</a></li>
+<li><a href="#website-reservation-enquiries">Website reservation enquiries</a></li>
+<li><a href="#operational-arrangements">Operational arrangements</a></li>
+<li><a href="#packages">Packages</a></li>
+<li><a href="#clients">Clients</a></li>
+<li><a href="#operational-reservations">Operational reservations</a></li>
+<li><a href="#errors-and-integration-checklist">Errors and integration checklist</a></li>
+</ol>
+<h2 id="quick-start">Quick start</h2>
+<p>Base URL:</p>
+<pre><code class="language-text">https://YOUR-APP-DOMAIN/api/v1
+</code></pre>
+<p>A typical website integration uses three operations:</p>
+<ol>
+<li>Verify the supplied key with <code>GET /auth/token/status</code>.</li>
+<li>Fetch arrangements, follow pagination, and display entries with published <code>website_content</code>.</li>
+<li>Submit website enquiries with <code>POST /web-rezervacije</code>.</li>
+</ol>
+<p>Send requests from your website's backend. Keep the API key in server-side configuration. API responses can include customer information and operational data, so your backend should return only the fields needed by the public website.</p>
+<p>Set these shell variables for the examples. Substitute your administrator-provided values locally; do not include credentials in shared documentation.</p>
+<pre><code class="language-bash">export RIHO_API_BASE='https://YOUR-APP-DOMAIN/api/v1'
+export RIHO_API_TOKEN='YOUR_API_KEY'
+export RIHO_PLUGIN_DOMAIN='www.example.com'
+
+curl --fail-with-body &quot;$RIHO_API_BASE/auth/token/status&quot; \
+  -H 'Accept: application/json' \
+  -H &quot;Authorization: Bearer $RIHO_API_TOKEN&quot; \
+  -H &quot;X-Plugin-Domain: $RIHO_PLUGIN_DOMAIN&quot;
+</code></pre>
+<h2 id="authentication">Authentication</h2>
+<h3 id="administrator-setup">Administrator setup</h3>
+<p>In <strong>Postavke</strong>, configure the allowed website domains for the integration user. The settings interface supports up to two domains. Choose <strong>Generiši novi API ključ</strong>, then <strong>Sačuvajte postavke</strong>, and securely copy the displayed key. The user must be active.</p>
+<p>Every authenticated request requires:</p>
+<table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Accept</code></td>
+<td><code>application/json</code></td>
+</tr>
+<tr>
+<td><code>Authorization</code></td>
+<td><code>Bearer YOUR_API_KEY</code></td>
+</tr>
+<tr>
+<td><code>X-Plugin-Domain</code></td>
+<td>An allowed hostname, such as <code>www.example.com</code></td>
+</tr>
+<tr>
+<td><code>Content-Type</code></td>
+<td><code>application/json</code> for JSON request bodies</td>
+</tr>
+</tbody>
+</table>
+<p><code>X-Api-Token: YOUR_API_KEY</code> is supported as an alternative to <code>Authorization</code>. A supplied bearer token takes precedence.</p>
+<p>Domain matching is exact after lowercasing and trimming. Supply a hostname without a scheme, path, or port. <code>example.com</code> and <code>www.example.com</code> are separate entries; wildcard matching is not implemented. If <code>X-Plugin-Domain</code> is absent, the server checks the hostname from <code>Origin</code>, then <code>Referer</code>. Explicitly send <code>X-Plugin-Domain</code> for server-to-server requests. A <code>source_domain</code> field in an enquiry body does not replace this header.</p>
+<h3 id="issue-or-replace-a-token">Issue or replace a token</h3>
+<p><code>POST /auth/token</code> is the only endpoint that does not require an existing API token or the allowed-domain header.</p>
+<pre><code class="language-json">{
+    &quot;email&quot;: &quot;integration@example.com&quot;,
+    &quot;password&quot;: &quot;YOUR_PASSWORD&quot;
+}
+</code></pre>
+<p>Both fields are required. The email must be valid, and the account must be active. Success returns HTTP <code>200</code>:</p>
+<pre><code class="language-json">{
+    &quot;token_type&quot;: &quot;Bearer&quot;,
+    &quot;access_token&quot;: &quot;NEW_API_KEY&quot;,
+    &quot;user&quot;: {
+        &quot;id&quot;: &quot;11111111-1111-4111-8111-111111111111&quot;,
+        &quot;name&quot;: &quot;Integration User&quot;,
+        &quot;email&quot;: &quot;integration@example.com&quot;
+    }
+}
+</code></pre>
+<p>Issuing a token replaces that user's previous key immediately. Regenerating it through settings also replaces it. There is one current key per user and no expiry time in this API's token flow. An inactive account's key is rejected. Token issuance does not configure allowed domains; those must already be set before authenticated requests can succeed.</p>
+<h3 id="verify-a-key">Verify a key</h3>
+<p><code>GET /auth/token/status</code> returns HTTP <code>200</code>:</p>
+<pre><code class="language-json">{
+    &quot;valid&quot;: true,
+    &quot;active&quot;: true,
+    &quot;message&quot;: &quot;API key is valid and active.&quot;,
+    &quot;user&quot;: {
+        &quot;id&quot;: &quot;11111111-1111-4111-8111-111111111111&quot;,
+        &quot;name&quot;: &quot;Integration User&quot;,
+        &quot;email&quot;: &quot;integration@example.com&quot;
+    }
+}
+</code></pre>
+<p>Invalid credentials return an HTTP error, not <code>valid: false</code> with HTTP <code>200</code>.</p>
+<p><code>GET /me</code> returns the authenticated user's <code>id</code>, <code>name</code>, and <code>email</code> directly, without a <code>user</code> wrapper.</p>
+<p>These API routes use token and domain authentication. They do not define per-resource permission middleware or read-only token scopes. Treat an integration key as a credential for the operational API, including its write endpoints.</p>
+<h2 id="response-conventions-and-pagination">Response conventions and pagination</h2>
+<ul>
+<li>Requests and responses use JSON when the headers above are supplied.</li>
+<li>Resource identifiers are UUID strings. Treat them as opaque values.</li>
+<li>Send date inputs as <code>YYYY-MM-DD</code>. Model date fields in responses can be serialized as ISO timestamps; do not assume every date response is date-only. Website display formatting is the consumer's responsibility.</li>
+<li>Monetary model attributes such as package <code>cijena</code> are normally decimal strings, for example <code>&quot;499.00&quot;</code>. Nested reservation adjustments may be JSON numbers. Preserve decimal precision in your application.</li>
+<li>Single-resource responses contain the resource directly, without a top-level <code>data</code> wrapper.</li>
+<li>Create endpoints return <code>201</code>; reads and updates return <code>200</code>; successful deletes return <code>204</code> with no body.</li>
+<li>Resource responses can include audit fields, timestamps, and loaded relationships. Examples below are explicitly abbreviated where they omit fields. Consumers should tolerate additional response fields.</li>
+<li>Operational arrangement, package, client, and reservation deletes use soft deletion. There are no restore endpoints in v1.</li>
+</ul>
+<p>All five list endpoints accept <code>page</code> and <code>per_page</code>. <code>per_page</code> defaults to <code>20</code> and is clamped to <code>1–100</code>. Results are ordered by newest <code>created_at</code> first.</p>
+<p>Example list request:</p>
+<pre><code class="language-bash">curl --fail-with-body &quot;$RIHO_API_BASE/arrangements?page=1&amp;per_page=20&quot; \
+  -H 'Accept: application/json' \
+  -H &quot;Authorization: Bearer $RIHO_API_TOKEN&quot; \
+  -H &quot;X-Plugin-Domain: $RIHO_PLUGIN_DOMAIN&quot;
+</code></pre>
+<p>Abbreviated pagination response:</p>
+<pre><code class="language-json">{
+    &quot;current_page&quot;: 1,
+    &quot;data&quot;: [],
+    &quot;first_page_url&quot;: &quot;https://YOUR-APP-DOMAIN/api/v1/arrangements?page=1&quot;,
+    &quot;from&quot;: null,
+    &quot;last_page&quot;: 1,
+    &quot;last_page_url&quot;: &quot;https://YOUR-APP-DOMAIN/api/v1/arrangements?page=1&quot;,
+    &quot;next_page_url&quot;: null,
+    &quot;path&quot;: &quot;https://YOUR-APP-DOMAIN/api/v1/arrangements&quot;,
+    &quot;per_page&quot;: 20,
+    &quot;prev_page_url&quot;: null,
+    &quot;to&quot;: null,
+    &quot;total&quot;: 0
+}
+</code></pre>
+<p>Stop when <code>current_page &gt;= last_page</code>. When requesting the next page, retain your own filter parameters and <code>per_page</code>; the returned pagination URLs do not guarantee that query parameters are retained. <code>total</code> counts all matching operational records before any website-side publication filtering.</p>
+<h2 id="endpoint-directory">Endpoint directory</h2>
+<p>All paths below are relative to <code>/api/v1</code>. Every endpoint except token issuance requires authentication and an allowed domain.</p>
+<table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/auth/token</code></td>
+<td>Issue or replace the user's API key</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/auth/token/status</code></td>
+<td>Verify key and account status</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/me</code></td>
+<td>Read authenticated user</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/arrangements</code></td>
+<td>List operational tours and published website content</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/arrangements</code></td>
+<td>Create an operational tour</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/arrangements/{id}</code></td>
+<td>Read an operational tour</td>
+</tr>
+<tr>
+<td>PUT / PATCH</td>
+<td><code>/arrangements/{id}</code></td>
+<td>Update an operational tour</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/arrangements/{id}</code></td>
+<td>Soft-delete an operational tour</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/packages</code></td>
+<td>List pricing/accommodation packages</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/packages</code></td>
+<td>Create a package</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/packages/{id}</code></td>
+<td>Read a package</td>
+</tr>
+<tr>
+<td>PUT / PATCH</td>
+<td><code>/packages/{id}</code></td>
+<td>Update a package</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/packages/{id}</code></td>
+<td>Soft-delete a package</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/clients</code></td>
+<td>List clients</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/clients</code></td>
+<td>Create a client</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/clients/{id}</code></td>
+<td>Read a client</td>
+</tr>
+<tr>
+<td>PUT / PATCH</td>
+<td><code>/clients/{id}</code></td>
+<td>Update a client</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/clients/{id}</code></td>
+<td>Soft-delete a client</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reservations</code></td>
+<td>List operational reservations</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/reservations</code></td>
+<td>Create an operational reservation</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/reservations/{id}</code></td>
+<td>Read an operational reservation</td>
+</tr>
+<tr>
+<td>PUT / PATCH</td>
+<td><code>/reservations/{id}</code></td>
+<td>Replace reservation details and traveler rows</td>
+</tr>
+<tr>
+<td>DELETE</td>
+<td><code>/reservations/{id}</code></td>
+<td>Soft-delete an operational reservation</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/web-rezervacije</code></td>
+<td>List website enquiries</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/web-rezervacije</code></td>
+<td>Submit a website enquiry</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/web-rezervacije/{id}</code></td>
+<td>Read a website enquiry</td>
+</tr>
+</tbody>
+</table>
+<p>No API endpoints exist for managing website content, categories, tags, or converting enquiries. Those operations use the authenticated application interface. <code>/website/...</code> URLs are application pages, not JSON integration endpoints.</p>
+<h2 id="website-content-and-tour-display">Website content and tour display</h2>
+<h3 id="read-and-filter-tours">Read and filter tours</h3>
+<p><code>GET /arrangements</code> supports <code>search</code>, matching <code>sifra</code>, <code>naziv_putovanja</code>, or <code>destinacija</code>. <code>GET /arrangements/{id}</code> reads one tour by its operational UUID; there is no lookup-by-slug endpoint.</p>
+<p>The list includes operational tours without published website content, and it does not automatically filter inactive tours or packages. A website should:</p>
+<ol>
+<li>Fetch every needed page.</li>
+<li>Keep tours where <code>website_content</code> is not <code>null</code> and its <code>status</code> is <code>published</code>.</li>
+<li>Apply its availability policy, for example requiring tour and package <code>is_active</code> to be true.</li>
+<li>Use <code>website_content.slug</code> for its own public URL and retain the operational <code>id</code> for subsequent requests and enquiries.</li>
+</ol>
+<p>Draft or missing website content appears as <code>website_content: null</code>. An operational tour's <code>is_active</code> and website publication status are independent values.</p>
+<p>Abbreviated arrangement detail response:</p>
+<pre><code class="language-json">{
+    &quot;id&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+    &quot;sifra&quot;: &quot;TOUR-2027-001&quot;,
+    &quot;naziv_putovanja&quot;: &quot;Summer in Sarajevo&quot;,
+    &quot;destinacija&quot;: &quot;Sarajevo&quot;,
+    &quot;datum_polaska&quot;: &quot;2027-06-01T00:00:00.000000Z&quot;,
+    &quot;datum_povratka&quot;: &quot;2027-06-03T00:00:00.000000Z&quot;,
+    &quot;is_active&quot;: true,
+    &quot;image&quot;: &quot;arrangements/example.jpg&quot;,
+    &quot;image_url&quot;: &quot;https://YOUR-APP-DOMAIN/storage/arrangements/example.jpg&quot;,
+    &quot;packages&quot;: [
+        {
+            &quot;id&quot;: &quot;33333333-3333-4333-8333-333333333333&quot;,
+            &quot;aranzman_id&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+            &quot;naziv&quot;: &quot;Double room&quot;,
+            &quot;cijena&quot;: &quot;499.00&quot;,
+            &quot;is_active&quot;: true
+        }
+    ],
+    &quot;website_content&quot;: {
+        &quot;title&quot;: &quot;Discover Sarajevo&quot;,
+        &quot;slug&quot;: &quot;discover-sarajevo&quot;,
+        &quot;short_description&quot;: &quot;&lt;p&gt;A three-day city break.&lt;/p&gt;&quot;,
+        &quot;long_description&quot;: &quot;&lt;h2&gt;Explore the city&lt;/h2&gt;&lt;p&gt;Trip details.&lt;/p&gt;&quot;,
+        &quot;itinerary&quot;: [
+            {
+                &quot;title&quot;: &quot;Arrival&quot;,
+                &quot;description&quot;: &quot;&lt;p&gt;Check in and city walk.&lt;/p&gt;&quot;
+            }
+        ],
+        &quot;included_items&quot;: [&quot;&lt;p&gt;Two nights in a hotel&lt;/p&gt;&quot;],
+        &quot;excluded_items&quot;: [&quot;&lt;p&gt;Lunch&lt;/p&gt;&quot;],
+        &quot;excursions&quot;: [&quot;&lt;p&gt;Optional guided tour&lt;/p&gt;&quot;],
+        &quot;categories&quot;: [&quot;City breaks&quot;],
+        &quot;tags&quot;: [&quot;Family&quot;, &quot;Summer&quot;],
+        &quot;status&quot;: &quot;published&quot;,
+        &quot;main_image_url&quot;: &quot;https://YOUR-APP-DOMAIN/storage/website/example/main.jpg&quot;,
+        &quot;gallery_media&quot;: [
+            {
+                &quot;path&quot;: &quot;website/example/gallery.jpg&quot;,
+                &quot;type&quot;: &quot;image&quot;,
+                &quot;url&quot;: &quot;https://YOUR-APP-DOMAIN/storage/website/example/gallery.jpg&quot;
+            }
+        ]
+    }
+}
+</code></pre>
+<h3 id="website-field-reference">Website field reference</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Shape / meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td>Website-facing title</td>
+</tr>
+<tr>
+<td><code>slug</code></td>
+<td>Unique lowercase slug, using letters, numbers, and hyphens</td>
+</tr>
+<tr>
+<td><code>short_description</code>, <code>long_description</code></td>
+<td>Rich-text HTML; can be empty or null</td>
+</tr>
+<tr>
+<td><code>itinerary</code></td>
+<td>Ordered array of <code>{title, description}</code>; description is HTML</td>
+</tr>
+<tr>
+<td><code>included_items</code>, <code>excluded_items</code>, <code>excursions</code></td>
+<td>Arrays of HTML strings</td>
+</tr>
+<tr>
+<td><code>categories</code>, <code>tags</code></td>
+<td>Arrays of names, not taxonomy UUIDs</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>published</code> for content exposed by this API</td>
+</tr>
+<tr>
+<td><code>main_image_url</code></td>
+<td>Website main image URL, or null</td>
+</tr>
+<tr>
+<td><code>gallery_media</code></td>
+<td>Ordered media objects containing <code>path</code>, <code>type</code>, <code>url</code>; type is <code>image</code> or <code>video</code></td>
+</tr>
+<tr>
+<td><code>main_image</code>, <code>gallery</code></td>
+<td>Raw stored media paths can also be present; prefer the URL fields</td>
+</tr>
+</tbody>
+</table>
+<p>Older records may contain null arrays; handle them as empty arrays for display. <code>image_url</code> on the arrangement is its operational primary image, with the first operational image as fallback. It is separate from <code>website_content.main_image_url</code>.</p>
+<p>The arrangement list includes compact <code>packages</code>, <code>images</code>, and <code>web_reservations</code> relationships. Detail responses include full packages plus the selected image/enquiry fields. <code>web_reservations</code> contains personal enquiry information; never pass the complete arrangement response directly to a public visitor.</p>
+<p>Categories and tags are managed in <strong>Web stranica</strong> and delivered as strings inside published content. To build website filters, collect the unique names from published tours across all pages. The API does not expose the complete registry of unused categories or tags, and it has no category/tag filter query parameters.</p>
+<p>Website titles, descriptions, media, categories, and publication status are edited through <strong>Web stranica → Svi aranžmani / Dodaj aranžman</strong>. Creating website content links an existing operational tour; it does not create a new tour. Operational <code>POST /arrangements</code> does create a new tour and does not accept <code>website_content</code>.</p>
+<h2 id="website-reservation-enquiries">Website reservation enquiries</h2>
+<p>Use <code>POST /web-rezervacije</code> for a public website's enquiry or booking request. The server creates a website enquiry with <code>status: &quot;novo&quot;</code>. It does not create a client, an operational reservation, a payment, or a confirmed booking. Staff process and convert enquiries through <strong>Web stranica → Web rezervacije</strong>.</p>
+<h3 id="request">Request</h3>
+<pre><code class="language-bash">curl --fail-with-body &quot;$RIHO_API_BASE/web-rezervacije&quot; \
+  -X POST \
+  -H 'Accept: application/json' \
+  -H 'Content-Type: application/json' \
+  -H &quot;Authorization: Bearer $RIHO_API_TOKEN&quot; \
+  -H &quot;X-Plugin-Domain: $RIHO_PLUGIN_DOMAIN&quot; \
+  --data '{
+    &quot;aranzman_id&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+    &quot;paket_id&quot;: &quot;33333333-3333-4333-8333-333333333333&quot;,
+    &quot;ime&quot;: &quot;Sample&quot;,
+    &quot;prezime&quot;: &quot;Traveler&quot;,
+    &quot;email&quot;: &quot;traveler@example.com&quot;,
+    &quot;broj_telefona&quot;: &quot;+38761000000&quot;,
+    &quot;broj_putnika&quot;: 2,
+    &quot;napomena&quot;: &quot;Please contact me about availability.&quot;,
+    &quot;source_domain&quot;: &quot;www.example.com&quot;,
+    &quot;source_url&quot;: &quot;https://www.example.com/tours/discover-sarajevo&quot;,
+    &quot;landing_page_url&quot;: &quot;https://www.example.com/summer&quot;,
+    &quot;utm_source&quot;: &quot;newsletter&quot;,
+    &quot;utm_campaign&quot;: &quot;summer-2027&quot;,
+    &quot;payload&quot;: {&quot;form_name&quot;: &quot;tour-enquiry&quot;}
+  }'
+</code></pre>
+<p>All accepted body fields are optional/nullable at API validation level. The website should collect the contact details required by its own workflow.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type and limits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aranzman_id</code></td>
+<td>Existing arrangement UUID, nullable</td>
+</tr>
+<tr>
+<td><code>paket_id</code></td>
+<td>Existing package UUID, nullable; choose a package belonging to the selected arrangement</td>
+</tr>
+<tr>
+<td><code>ime</code>, <code>prezime</code></td>
+<td>String, max 255 each</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>Valid email, max 255</td>
+</tr>
+<tr>
+<td><code>broj_telefona</code></td>
+<td>String, max 50</td>
+</tr>
+<tr>
+<td><code>adresa</code></td>
+<td>String, max 255</td>
+</tr>
+<tr>
+<td><code>broj_putnika</code></td>
+<td>Integer, 1–100; defaults to 1 when omitted/null</td>
+</tr>
+<tr>
+<td><code>napomena</code></td>
+<td>String</td>
+</tr>
+<tr>
+<td><code>source_domain</code></td>
+<td>String, max 255</td>
+</tr>
+<tr>
+<td><code>source_url</code>, <code>landing_page_url</code>, <code>referrer_url</code></td>
+<td>Strings, max 500 each</td>
+</tr>
+<tr>
+<td><code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_term</code>, <code>utm_content</code></td>
+<td>Strings, max 255 each</td>
+</tr>
+<tr>
+<td><code>payload</code></td>
+<td>JSON object or array for additional form data</td>
+</tr>
+</tbody>
+</table>
+<p>Source attribution uses <code>source_domain</code> first, then the hostname of <code>source_url</code>, then <code>Origin</code> or <code>Referer</code>. <code>X-Plugin-Domain</code> authenticates the request but is not used as the attribution fallback. Supply <code>source_domain</code> explicitly for consistent attribution.</p>
+<p>Abbreviated HTTP <code>201</code> response:</p>
+<pre><code class="language-json">{
+    &quot;id&quot;: &quot;44444444-4444-4444-8444-444444444444&quot;,
+    &quot;aranzman_id&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+    &quot;paket_id&quot;: &quot;33333333-3333-4333-8333-333333333333&quot;,
+    &quot;ime&quot;: &quot;Sample&quot;,
+    &quot;prezime&quot;: &quot;Traveler&quot;,
+    &quot;broj_putnika&quot;: 2,
+    &quot;status&quot;: &quot;novo&quot;,
+    &quot;source_domain&quot;: &quot;www.example.com&quot;,
+    &quot;payload&quot;: { &quot;form_name&quot;: &quot;tour-enquiry&quot; }
+}
+</code></pre>
+<p>Store the returned <code>id</code> as the submission reference. The create response also loads <code>arrangement</code> and <code>package</code>. Database-default fields that were not explicitly set may appear only when reading the record again.</p>
+<h3 id="read-enquiries">Read enquiries</h3>
+<ul>
+<li><code>GET /web-rezervacije</code>: paginated list, including compact <code>arrangement</code>, <code>package</code>, and <code>converted_reservation</code> relationships.</li>
+<li><code>GET /web-rezervacije/{id}</code>: one enquiry, with full arrangement/package and compact converted-reservation data.</li>
+<li><code>converted_reservation_id</code> and <code>converted_at</code> identify conversion where applicable; the loaded <code>converted_reservation</code> includes <code>id</code> and <code>order_num</code>.</li>
+<li>No search/status filter, update, delete, or conversion endpoint is exposed for enquiries in v1.</li>
+</ul>
+<p>There is no idempotency-key or submission deduplication contract. If a POST times out, do not automatically submit it repeatedly; first reconcile whether an enquiry was created. Disable repeated form submission while a request is in progress.</p>
+<h2 id="operational-arrangements">Operational arrangements</h2>
+<p><code>POST /arrangements</code> creates a new operational tour. <code>PUT</code> and <code>PATCH /arrangements/{id}</code> update fields supplied in the request. These endpoints do not save website information or upload images.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Create validation</th>
+<th>Update validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sifra</code></td>
+<td>Required, unique string, max 255</td>
+<td>Optional, unique string, max 255</td>
+</tr>
+<tr>
+<td><code>destinacija</code>, <code>naziv_putovanja</code></td>
+<td>Required strings, max 255</td>
+<td>Optional strings, max 255</td>
+</tr>
+<tr>
+<td><code>datum_polaska</code></td>
+<td>Required date</td>
+<td>Optional date</td>
+</tr>
+<tr>
+<td><code>datum_povratka</code></td>
+<td>Required date, on/after departure</td>
+<td>Optional date</td>
+</tr>
+<tr>
+<td><code>opis_putovanja</code>, <code>plan_putovanja</code>, <code>napomena</code></td>
+<td>Nullable strings</td>
+<td>Nullable strings</td>
+</tr>
+<tr>
+<td><code>trajanje_dana</code></td>
+<td>Nullable integer, minimum 1</td>
+<td>Nullable integer, minimum 1</td>
+</tr>
+<tr>
+<td><code>tip_prevoza</code>, <code>tip_smjestaja</code></td>
+<td>Nullable strings, max 255</td>
+<td>Nullable strings, max 255</td>
+</tr>
+<tr>
+<td><code>is_active</code></td>
+<td>Nullable boolean; defaults to true</td>
+<td>Optional boolean</td>
+</tr>
+<tr>
+<td><code>subagentski_aranzman</code></td>
+<td>Nullable boolean; defaults to false</td>
+<td>Optional boolean</td>
+</tr>
+<tr>
+<td><code>supplier_id</code></td>
+<td>Nullable existing supplier UUID</td>
+<td>Nullable existing supplier UUID</td>
+</tr>
+</tbody>
+</table>
+<p>Current schema compatibility: although create validation marks some fields nullable, the database requires non-null <code>opis_putovanja</code>, <code>trajanje_dana</code>, <code>tip_prevoza</code>, and <code>tip_smjestaja</code>. Include real values for them on creation and avoid setting them to null on update. The create-only return-date ordering rule is not applied by the update validator; integrations should preserve a valid date range themselves.</p>
+<p>Example create body:</p>
+<pre><code class="language-json">{
+    &quot;sifra&quot;: &quot;TOUR-2027-001&quot;,
+    &quot;destinacija&quot;: &quot;Sarajevo&quot;,
+    &quot;naziv_putovanja&quot;: &quot;Summer in Sarajevo&quot;,
+    &quot;opis_putovanja&quot;: &quot;A three-day city break.&quot;,
+    &quot;datum_polaska&quot;: &quot;2027-06-01&quot;,
+    &quot;datum_povratka&quot;: &quot;2027-06-03&quot;,
+    &quot;trajanje_dana&quot;: 3,
+    &quot;tip_prevoza&quot;: &quot;Bus&quot;,
+    &quot;tip_smjestaja&quot;: &quot;Hotel&quot;,
+    &quot;is_active&quot;: true
+}
+</code></pre>
+<p>Create and update responses include the operational resource and its <code>packages</code>. Published <code>website_content</code>, <code>image_url</code>, and enquiries are loaded by the GET endpoints, not guaranteed in write responses. Operational payment-term fields can appear in GET responses but are not accepted by these API write validators.</p>
+<h2 id="packages">Packages</h2>
+<p>A package is a pricing/accommodation option linked to an operational arrangement.</p>
+<p><code>GET /packages</code> accepts <code>aranzman_id</code> to filter by arrangement, in addition to pagination. It does not filter <code>is_active</code> automatically. List responses include compact <code>arrangement</code> data; detail/create/update responses load the full arrangement.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Create validation</th>
+<th>Update validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aranzman_id</code></td>
+<td>Required existing arrangement UUID</td>
+<td>Optional existing arrangement UUID</td>
+</tr>
+<tr>
+<td><code>naziv</code></td>
+<td>Required string, max 255</td>
+<td>Optional string, max 255</td>
+</tr>
+<tr>
+<td><code>cijena</code></td>
+<td>Required number, minimum 0</td>
+<td>Optional number, minimum 0</td>
+</tr>
+<tr>
+<td><code>opis</code></td>
+<td>Nullable string</td>
+<td>Nullable string</td>
+</tr>
+<tr>
+<td><code>smjestaj_trosak</code>, <code>transport_trosak</code>, <code>fakultativne_stvari_trosak</code>, <code>ostalo_trosak</code></td>
+<td>Nullable numbers, minimum 0</td>
+<td>Nullable numbers, minimum 0</td>
+</tr>
+<tr>
+<td><code>is_active</code></td>
+<td>Nullable boolean; defaults to true</td>
+<td>Optional boolean</td>
+</tr>
+</tbody>
+</table>
+<p>Example create body:</p>
+<pre><code class="language-json">{
+    &quot;aranzman_id&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+    &quot;naziv&quot;: &quot;Double room&quot;,
+    &quot;opis&quot;: &quot;Price per traveler.&quot;,
+    &quot;cijena&quot;: 499.0,
+    &quot;is_active&quot;: true
+}
+</code></pre>
+<h2 id="clients">Clients</h2>
+<p><code>GET /clients</code> accepts <code>search</code>, matching first name, last name, document number, email, phone, or city. These endpoints return client resources directly and do not upload client photos.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Create validation</th>
+<th>Update validation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ime</code>, <code>prezime</code>, <code>adresa</code></td>
+<td>Required strings, max 255</td>
+<td>Optional strings, max 255</td>
+</tr>
+<tr>
+<td><code>broj_telefona</code></td>
+<td>Required string, max 50</td>
+<td>Optional string, max 50</td>
+</tr>
+<tr>
+<td><code>broj_dokumenta</code>, <code>city</code></td>
+<td>Nullable strings, max 255</td>
+<td>Nullable strings, max 255</td>
+</tr>
+<tr>
+<td><code>datum_rodjenja</code></td>
+<td>Nullable date</td>
+<td>Nullable date</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>Nullable valid email, max 255</td>
+<td>Nullable valid email, max 255</td>
+</tr>
+</tbody>
+</table>
+<p>Example create body:</p>
+<pre><code class="language-json">{
+    &quot;ime&quot;: &quot;Sample&quot;,
+    &quot;prezime&quot;: &quot;Traveler&quot;,
+    &quot;adresa&quot;: &quot;Example Street 1&quot;,
+    &quot;city&quot;: &quot;Sarajevo&quot;,
+    &quot;broj_telefona&quot;: &quot;+38761000000&quot;,
+    &quot;email&quot;: &quot;traveler@example.com&quot;
+}
+</code></pre>
+<h2 id="operational-reservations">Operational reservations</h2>
+<p>These endpoints create and maintain operational booking records with travelers and payment details. Public website forms should normally submit enquiries through <code>/web-rezervacije</code> instead.</p>
+<p><code>GET /reservations</code> accepts <code>search</code>, matching the stored traveler-name summary, email, or phone. Responses load <code>arrangement</code> and <code>reservation_clients</code> with nested <code>client</code> and <code>package</code>. List responses use compact related objects; detail responses also include <code>contract_template</code> (<code>id</code>, <code>name</code>, <code>template_key</code>, <code>version</code>).</p>
+<h3 id="create-and-update-body">Create and update body</h3>
+<p>Both <code>POST /reservations</code> and <strong>PUT/PATCH</strong> <code>/reservations/{id}</code> require the full reservation payload described here. Updates replace the existing traveler/package rows; they are not partial updates to individual travelers. Existing linked client records are updated when their IDs are supplied; travelers without an ID create clients. The first traveler supplies the reservation's primary client/contact information. Passenger count is calculated from <code>klijenti</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Validation / behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>aranzman_id</code></td>
+<td>Required existing arrangement UUID</td>
+</tr>
+<tr>
+<td><code>contract_template_id</code></td>
+<td>Nullable existing contract template UUID</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Required: <code>na_cekanju</code>, <code>potvrdjena</code>, or <code>otkazana</code></td>
+</tr>
+<tr>
+<td><code>placanje</code></td>
+<td>Required: <code>placeno</code>, <code>na_rate</code>, or <code>na_odgodeno</code></td>
+</tr>
+<tr>
+<td><code>nacin_uplate</code></td>
+<td><code>bank</code>, <code>cash</code>, or null; send explicitly</td>
+</tr>
+<tr>
+<td><code>broj_fiskalnog_racuna</code></td>
+<td>Nullable string, max 100</td>
+</tr>
+<tr>
+<td><code>broj_rata</code></td>
+<td>Required for <code>na_rate</code>; integer, 2–36</td>
+</tr>
+<tr>
+<td><code>rate</code></td>
+<td>Required array for <code>na_rate</code>; otherwise stored as null</td>
+</tr>
+<tr>
+<td><code>napomena</code></td>
+<td>Nullable string</td>
+</tr>
+<tr>
+<td><code>klijenti</code></td>
+<td>Required non-empty array of traveler objects</td>
+</tr>
+</tbody>
+</table>
+<p>Each <code>klijenti</code> traveler accepts:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Validation / behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>Optional existing client UUID; selects a client to update</td>
+</tr>
+<tr>
+<td><code>ime</code>, <code>prezime</code>, <code>adresa</code></td>
+<td>Required strings, max 255 each</td>
+</tr>
+<tr>
+<td><code>broj_telefona</code></td>
+<td>Required string, max 50</td>
+</tr>
+<tr>
+<td><code>paket_id</code></td>
+<td>Required non-deleted package UUID belonging to <code>aranzman_id</code></td>
+</tr>
+<tr>
+<td><code>broj_dokumenta</code></td>
+<td>Nullable string, max 255; send explicitly, null if absent</td>
+</tr>
+<tr>
+<td><code>datum_rodjenja</code></td>
+<td>Nullable date; send explicitly, null if absent</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td>Nullable valid email, max 255; send explicitly, null if absent</td>
+</tr>
+<tr>
+<td><code>dodatno_na_cijenu</code>, <code>popust</code>, <code>boravisna_taksa</code>, <code>osiguranje</code></td>
+<td>Nullable numbers, minimum 0; default to 0</td>
+</tr>
+<tr>
+<td><code>doplata_jednokrevetna_soba</code>, <code>doplata_dodatno_sjediste</code>, <code>doplata_sjediste_po_zelji</code></td>
+<td>Nullable numbers, minimum 0; default to 0</td>
+</tr>
+</tbody>
+</table>
+<p>Compatibility note: the current save implementation directly reads <code>nacin_uplate</code> and the three nullable traveler keys identified above. Include them explicitly even when their value is null. Client <code>city</code>, photos, and <code>ime_na_predracunu_racunu</code> are not supported by this API reservation validator.</p>
+<p>Example complete reservation body:</p>
+<pre><code class="language-json">{
+    &quot;aranzman_id&quot;: &quot;22222222-2222-4222-8222-222222222222&quot;,
+    &quot;contract_template_id&quot;: null,
+    &quot;status&quot;: &quot;na_cekanju&quot;,
+    &quot;placanje&quot;: &quot;na_odgodeno&quot;,
+    &quot;nacin_uplate&quot;: null,
+    &quot;napomena&quot;: &quot;Contact traveler before confirmation.&quot;,
+    &quot;klijenti&quot;: [
+        {
+            &quot;ime&quot;: &quot;Sample&quot;,
+            &quot;prezime&quot;: &quot;Traveler&quot;,
+            &quot;adresa&quot;: &quot;Example Street 1&quot;,
+            &quot;broj_telefona&quot;: &quot;+38761000000&quot;,
+            &quot;broj_dokumenta&quot;: null,
+            &quot;datum_rodjenja&quot;: null,
+            &quot;email&quot;: &quot;traveler@example.com&quot;,
+            &quot;paket_id&quot;: &quot;33333333-3333-4333-8333-333333333333&quot;
+        }
+    ]
+}
+</code></pre>
+<p>For installment payments (<code>placanje: &quot;na_rate&quot;</code>), include <code>broj_rata</code> and a <code>rate</code> array. Each row accepts nullable dates <code>datum_predracuna</code>, <code>datum_uplate</code>, <code>datum_avansne_fakture</code> and nullable non-negative numbers <code>iznos_predracuna</code>, <code>iznos_uplate</code>, <code>iznos_avansne_fakture</code>. Amounts are normalized to decimal strings with two places. Supply a row per installment so the schedule matches your declared count. Reservation updates invalidate an existing generated contract copy; the JSON update endpoint does not itself return a newly generated PDF.</p>
+<h2 id="errors-and-integration-checklist">Errors and integration checklist</h2>
+<p>Always inspect the HTTP status before processing a successful response shape.</p>
+<table>
+<thead>
+<tr>
+<th>HTTP status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200</code></td>
+<td>Successful read, update, or token issuance</td>
+</tr>
+<tr>
+<td><code>201</code></td>
+<td>Resource created</td>
+</tr>
+<tr>
+<td><code>204</code></td>
+<td>Resource deleted; do not parse a JSON body</td>
+</tr>
+<tr>
+<td><code>401</code></td>
+<td>Missing/invalid token, inactive account, or invalid login credentials</td>
+</tr>
+<tr>
+<td><code>403</code></td>
+<td>No allowed domains configured, or request domain is not allowed</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Resource or route not found, including soft-deleted resource lookups</td>
+</tr>
+<tr>
+<td><code>422</code></td>
+<td>Request validation failed</td>
+</tr>
+<tr>
+<td><code>5xx</code></td>
+<td>Server failure; retain request context and contact the administrator</td>
+</tr>
+</tbody>
+</table>
+<p>Authentication/domain errors return one of these messages:</p>
+<pre><code class="language-json">{ &quot;message&quot;: &quot;API token is required.&quot; }
+</code></pre>
+<pre><code class="language-json">{ &quot;message&quot;: &quot;Invalid API token.&quot; }
+</code></pre>
+<pre><code class="language-json">{ &quot;message&quot;: &quot;No allowed domains configured for this API key.&quot; }
+</code></pre>
+<pre><code class="language-json">{ &quot;message&quot;: &quot;Request domain is not allowed for this API key.&quot; }
+</code></pre>
+<p>Token issuance with invalid credentials returns HTTP <code>401</code> and <code>{&quot;message&quot;:&quot;Invalid credentials.&quot;}</code>.</p>
+<p>Illustrative validation error; wording may depend on the server's language settings:</p>
+<pre><code class="language-json">{
+    &quot;message&quot;: &quot;The email field must be a valid email address.&quot;,
+    &quot;errors&quot;: {
+        &quot;email&quot;: [&quot;The email field must be a valid email address.&quot;]
+    }
+}
+</code></pre>
+<p>Nested errors use dotted keys such as <code>klijenti.0.paket_id</code>.</p>
+<p>Before handing over an integration, verify:</p>
+<ul>
+<li>The administrator has supplied the correct HTTPS API base URL, key, and exact allowed hostname.</li>
+<li>The key-status endpoint succeeds from the integration backend.</li>
+<li>All list pages are fetched, keeping filters and page size in subsequent requests.</li>
+<li>Public tour data is selected from published website content, with the intended active/availability policy.</li>
+<li>Public responses exclude enquiry/customer data and internal package costs.</li>
+<li>An enquiry submission stores its returned UUID and is presented as a request awaiting staff handling.</li>
+<li>Validation errors are shown usefully, and failed/uncertain POSTs are not blindly retried.</li>
+</ul>
+<p>This guide documents v1 as implemented; it does not add new API functionality. Confirm deployment-specific URLs and operational conventions with the administrator before using write endpoints against live data.</p>
+
+</main>
+</body>
+</html>
